@@ -1,247 +1,644 @@
 
-￼
-❄️ FROSTGUARD AI
-Know the air. Trust the data. Make smarter outdoor decisions.
-Real-time air-quality intelligence for safer, better-informed winter outdoor plans.
-� � � �
+<div align="center">
 
+<img src="assets/frostguard-winter-animation.gif" alt="FrostGuard AI Winter Wonderland Animation" width="100%" />
 
-Built for WINTERHACKS 2026 · WeMakeDevs × AWS Builder Center
-Bharat Builds Tour · 17–20 December 2026 · Online across India
+# ❄️ FROSTGUARD AI
 
-🌨️ The winter problem
-Winter smog and temperature inversions can make a simple decision—“Should our team practise outside this morning?”—surprisingly difficult.
-A single AQI number does not tell people whether the underlying observation is:
-from a monitoring station far away from their ground;
-several hours old; or
-missing important pollutant measurements.
-FROSTGUARD AI helps campus cricket captains, runners, cyclists and walkers compare current air-quality observations while making the reliability and limitations of the data visible.
-[!IMPORTANT] AirTrust measures data reliability—not air safety. It is not a medical assessment or a substitute for official AQI readings and public-health guidance. Always follow local advisories when deciding whether to exercise outdoors.
-✨ What makes FrostGuard different?
+### Know the air. Trust the data. Make smarter outdoor decisions.
 
-💠 AirTrust
-🧭 FrostEngine
-🛰️ Source transparency
-A 0–100 data-reliability score
-Compares current conditions across grounds
-Shows observation age, distance and data gaps
+**Real-Time Air Quality Intelligence for Smarter Winter Outdoor Activities**
 
-Instead of presenting a number without context, FrostGuard explains how fresh, nearby, complete and consistent the underlying data is.
-📊 AirTrust: reliability you can inspect
-AirTrust is a deterministic weighted score:
+[![WINTERHACKS 2026](https://img.shields.io/badge/WINTERHACKS-2026-7C3AED?style=for-the-badge)](https://wemakedevs.org/)
+[![AWS](https://img.shields.io/badge/BUILT%20WITH-AWS-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![Region](https://img.shields.io/badge/AWS-ap--south--1-232F3E?style=for-the-badge&logo=amazonaws)](https://aws.amazon.com/)
+[![License](https://img.shields.io/badge/LICENSE-MIT-22C55E?style=for-the-badge)](LICENSE)
+
+**Built for WINTERHACKS 2026**
+
+WeMakeDevs × AWS Builder Center
+
+Bharat Builds Tour · December 17–20, 2026 · Online Across India
+
+</div>
+
+---
+
+## 🌨️ 01. The Problem
+
+Winter in India brings smog, temperature inversions, and unpredictable air-quality conditions.
+
+For a campus cricket captain, runner, cyclist, or daily walker, deciding whether to exercise outdoors can be difficult.
+
+A single AQI number does not explain:
+
+- Is the monitoring station actually near the selected ground?
+- How old is the reported observation?
+- Are important pollutants missing?
+- Can the data be trusted?
+
+**FROSTGUARD AI** addresses this problem through transparent, real-time environmental intelligence.
+
+It helps people compare current air-quality observations across multiple outdoor locations while showing how reliable the underlying data actually is.
+
+> **Our Core Innovation**
+>
+> AirTrust measures the reliability of air-quality data, NOT whether the air is safe.
+
+Always consult official AQI readings and public-health guidance before outdoor activities.
+
+---
+
+## 💡 02. Our Solution
+
+FROSTGUARD AI combines real-time air-quality observations, intelligent data validation, and activity-aware recommendations.
+
+### Three Core Innovations
+
+| Innovation | Description |
+|---|---|
+| 💠 AirTrust | Deterministic 0–100 data reliability score |
+| 🧠 FrostEngine | Intelligent comparison and activity recommendations |
+| 🛰️ Data Transparency | Observation age, station distance, source and missing-data visibility |
+
+### Target Users
+
+- 🏏 Campus cricket teams
+- 🏃 Runners and athletes
+- 🚴 Cyclists
+- 🚶 Daily walkers
+- 🏫 Educational institutions
+- 🌍 Outdoor activity communities
+
+---
+
+## 📊 03. AirTrust Reliability Engine
+
+AirTrust evaluates the reliability of environmental observations using four weighted dimensions.
+
+### Mathematical Formula
+
+```text
 AirTrust = round(
   0.40 × Freshness +
   0.25 × Distance +
   0.20 × Completeness +
   0.15 × Consistency
 )
-Dimension
-Weight
-What it checks
-Freshness
-40%
-Age of the source observation timestamp (IST normalized to UTC)
-Distance
-25%
-Haversine distance between the selected ground and reporting station
-Completeness
-20%
-Availability of core pollutant measurements
-Consistency
-15%
-Like-for-like PM2.5 / PM10 consistency checks
-Data sufficiency: AirTrust returns INSUFFICIENT_DATA when essential timestamp, coordinate, or PM2.5/PM10 inputs are unavailable.
-Confidence bands
-Band
-Score
-🟢 HIGH
-80–100
-🟡 MODERATE
-65–79
-🟠 LOW
-40–64
-🔴 VERY_LOW
-0–39
-⚪ INSUFFICIENT_DATA
-Not scored
-🧠 FrostEngine: compare before you decide
-FrostEngine compares current observations for four activities:
-🏏 Cricket
-🏃 Running
-🚶 Walking
-🚴 Cycling
-It adjusts guidance for activity intensity, demotes weak readings (AirTrust < 40), and warns when the leading option has low confidence (AirTrust < 65). It can also point users toward higher-confidence alternatives.
-Every recommendation is labelled: “Current-conditions comparison, not a forecast.”
-🛰️ Real data. Clear attribution. No fabricated readings.
-FrostGuard uses live or archived provider observations; it does not invent readings to fill gaps.
-WAQI / AQICN — Physical monitoring-station observations through api.waqi.info. The known "demo" token response is rejected rather than being mistaken for local live data.
-CPCB / data.gov.in — Government dataset resource 3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69. The verified fixture schema records min_value, max_value and avg_value as CPCB sub-indices (0–500), timestamped in IST—not raw pollutant concentrations.
-Open-Meteo Air Quality API (CAMS) — Zero-key fallback for live and past-24-hour hourly observations across the 12 curated Indian grounds. CO is converted from µg/m³ to mg/m³ before CPCB October 2014 breakpoint estimation.
-Provider availability and station coverage can vary. The interface should identify the source and expose uncertainty rather than silently presenting fallback data as a nearby physical monitor.
-🏗️ AWS serverless architecture
-Target AWS region: ap-south-1 (Mumbai)
-flowchart LR
-  UI["React + Vite frontend<br/>AWS Amplify"] -->|JWT / HTTPS| API["API Gateway HTTP API<br/>Cognito JWT authorizer"]
-  API --> APP["Lambda<br/>frostguard-api"]
-  API --> EXP["Lambda<br/>report-export"]
-  EB["EventBridge<br/>30-minute schedules"] --> ING["Lambda<br/>aqi-ingest"]
-  EB --> ALERT["Lambda<br/>alert-evaluator"]
-  ING --> SSM["SSM Parameter Store<br/>SecureString"]
-  ING --> DB[("DynamoDB<br/>FrostguardTable + GSI1 + TTL")]
-  APP --> DB
-  ALERT --> DB
-  EXP --> DB
-  ALERT -->|Confirmed subscriptions only| SNS["Amazon SNS"]
-  EXP -->|Encrypted reports<br/>short-lived pre-signed URL| S3["Private Amazon S3 bucket"]
-AWS services
-AWS service
-Role in FrostGuard
-AWS Amplify Hosting
-Hosts the React single-page application
-Amazon Cognito
-Email user pool and public SRP web client
-Amazon API Gateway HTTP API
-21 explicit routes: 10 public and 11 JWT-protected
-AWS Lambda
-Four Node.js handlers: ingestion, API, alert evaluation and report export
-Amazon DynamoDB
-On-demand single-table storage, GSI1, TTL, encryption and point-in-time recovery
-Amazon EventBridge
-Two 30-minute schedules for ingestion and alert evaluation
-Amazon SNS
-Publishes alerts only for confirmed subscriptions
-Amazon S3
-Private encrypted report storage with blocked public access and lifecycle expiry
-AWS Systems Manager Parameter Store
-Stores optional upstream API keys as SecureString
-Amazon CloudWatch
-Lambda error alarms and HTTP API 5xx monitoring
-See template.yaml, docs/api.md and docs/security.md for implementation details.
-🖥️ Product features
-Page
-What users can do
-Landing /
-Understand the winter-air problem, AirTrust and the product
-Dashboard /dashboard
-View current AQI, pollutants, AirTrust, saved grounds and refresh status
-Compare /compare
-Compare 2–4 grounds by distance, observation age and reliability
-Planner /planner
-Compare activity-specific options and inspect observed past-24-hour conditions
-History /history
-View past-24-hour trends and export CSV reports
-Map /map
-Explore curated grounds and stations on Leaflet / OpenStreetMap
-Alerts /alerts
-Configure thresholds, pause/resume rules and manually evaluate alerts
-About /about
-Review the formula, data attribution and AWS architecture
-Alert handling includes cooldown deduplication and explicit pending-confirmation / skipped states. The map uses escaped popups and explicit user geolocation.
-🧰 Technology stack
-Frontend: React 18 · Vite · TypeScript · Tailwind CSS · React Router · Recharts · Lucide · Leaflet
-Backend: Node.js · Express local preview · AWS Lambda · Zod
-Cloud: AWS Amplify · API Gateway · Cognito · DynamoDB · EventBridge · SNS · S3 · SSM · CloudWatch
-Testing: Vitest · TypeScript compiler · production build checks
-🚀 Run locally
-Prerequisites
-Node.js and npm
-Git
-Optional provider credentials for WAQI or data.gov.in
-Setup
+```
+
+### Reliability Parameters
+
+| Parameter | Weight | Purpose |
+|---|---:|---|
+| Freshness | 40% | Checks observation timestamp age |
+| Distance | 25% | Measures distance from selected ground to reporting station |
+| Completeness | 20% | Checks availability of core pollutants |
+| Consistency | 15% | Evaluates PM2.5 / PM10 consistency |
+
+### Confidence Classification
+
+| Confidence | AirTrust Score |
+|---|---:|
+| 🟢 HIGH | 80–100 |
+| 🟡 MODERATE | 65–79 |
+| 🟠 LOW | 40–64 |
+| 🔴 VERY LOW | 0–39 |
+| ⚪ INSUFFICIENT DATA | Not scored |
+
+AirTrust returns `INSUFFICIENT_DATA` when essential timestamps, coordinates, or PM2.5 and PM10 measurements are missing.
+
+---
+
+## 🧠 04. FrostEngine Recommendation System
+
+FrostEngine compares current air-quality observations across multiple outdoor locations.
+
+### Supported Activities
+
+- 🏏 Cricket
+- 🏃 Running
+- 🚶 Walking
+- 🚴 Cycling
+
+### Intelligent Decision Logic
+
+1. Evaluates current environmental observations.
+2. Considers activity intensity.
+3. Uses AirTrust to assess data reliability.
+4. Demotes weak observations below 40.
+5. Displays uncertainty warnings when the leading option has AirTrust below 65.
+6. Identifies higher-confidence alternatives.
+
+**Important:** FrostEngine compares current conditions, not future forecasts.
+
+---
+
+## 🛰️ 05. Real-Time Data Sources
+
+FROSTGUARD AI prioritizes genuine environmental observations.
+
+**Zero fabricated or simulated readings.**
+
+### 1. WAQI / AQICN
+
+- Real-time physical monitoring station observations.
+- API: `api.waqi.info`
+- Requires server-side `WAQI_API_TOKEN`.
+- Rejects the misleading demo token response.
+
+### 2. CPCB / data.gov.in
+
+- Government environmental data.
+- Resource ID:
+
+`3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69`
+
+- Uses verified CPCB sub-index data.
+- Normalizes IST timestamps correctly.
+- Verified schema fixture: `data/fixtures/cpcb-sample.json`.
+
+### 3. Open-Meteo Air Quality API
+
+- CAMS-based air-quality observations.
+- Zero-key fallback.
+- Live and historical hourly observations.
+- Supports all 12 curated Indian grounds.
+- Performs carbon monoxide unit conversion before CPCB breakpoint estimation.
+
+Provider availability, station coverage and observation freshness can vary.
+
+---
+
+## 🏗️ 06. AWS Serverless Architecture
+
+<div align="center">
+
+### POWERED BY AMAZON WEB SERVICES
+
+**AWS Region: Mumbai — ap-south-1**
+
+</div>
+
+```mermaid
+flowchart TD
+
+    UI["React + Vite Frontend"]
+
+    UI --> AMP["AWS Amplify Hosting"]
+
+    UI --> API["Amazon API Gateway"]
+
+    API --> COG["Amazon Cognito"]
+
+    API --> APP["Lambda: frostguard-api"]
+
+    API --> EXP["Lambda: report-export"]
+
+    EB["Amazon EventBridge"]
+
+    EB --> ING["Lambda: aqi-ingest"]
+
+    EB --> ALERT["Lambda: alert-evaluator"]
+
+    ING --> SSM["SSM Parameter Store"]
+
+    ING --> DB[("Amazon DynamoDB")]
+
+    APP --> DB
+
+    ALERT --> DB
+
+    EXP --> DB
+
+    ALERT --> SNS["Amazon SNS"]
+
+    EXP --> S3["Private Amazon S3"]
+```
+
+### AWS Services Used
+
+| AWS Service | Implementation |
+|---|---|
+| AWS Amplify | Frontend hosting |
+| Amazon Cognito | Authentication and user management |
+| Amazon API Gateway | HTTPS REST API |
+| AWS Lambda | Serverless backend processing |
+| Amazon DynamoDB | Persistent application storage |
+| Amazon EventBridge | Automated 30-minute schedules |
+| Amazon SNS | Email notifications |
+| Amazon S3 | Secure report storage |
+| AWS Systems Manager | Secure API-key storage |
+| Amazon CloudWatch | Monitoring and alarms |
+
+### Backend Lambda Functions
+
+1. `aqi-ingest`
+2. `frostguard-api`
+3. `alert-evaluator`
+4. `report-export`
+
+### Infrastructure Highlights
+
+- 21 explicit API routes.
+- 10 public routes.
+- 11 Cognito JWT-protected routes.
+- DynamoDB GSI1.
+- 30-day TTL.
+- Point-in-Time Recovery.
+- Encrypted storage.
+- Scheduled ingestion and alert evaluation.
+
+---
+
+## ✨ 07. Application Features
+
+| Module | Features |
+|---|---|
+| 🏠 Landing | Product introduction and AirTrust explanation |
+| 📊 Dashboard | Live AQI, pollutants, AirTrust gauge and saved grounds |
+| ⚖️ Compare | Compare 2–4 grounds side by side |
+| 🧠 Planner | FrostEngine activity recommendations |
+| 📈 History | Historical trends and CSV export |
+| 🗺️ Map | Interactive Leaflet and OpenStreetMap |
+| 🔔 Alerts | Threshold monitoring and notification controls |
+| ℹ️ About | Technical details, formula and data attribution |
+
+### Dashboard
+
+- Current AQI.
+- Pollutant breakdown.
+- AirTrust score.
+- Saved-ground quick switching.
+- Refresh functionality.
+
+### Compare
+
+- Multiple ground comparison.
+- Station distance.
+- Observation age.
+- Reliability confidence bands.
+
+### Planner
+
+- Activity-based comparison.
+- Observed Clear Air Window.
+- Historical 24-hour observations.
+- Uncertainty warnings.
+
+### History
+
+- Recharts visualizations.
+- Historical environmental trends.
+- Formula-safe CSV export.
+- S3 pre-signed URLs in AWS deployment.
+
+### Interactive Map
+
+- Leaflet integration.
+- OpenStreetMap.
+- Monitoring station visualization.
+- Curated outdoor grounds.
+- User geolocation.
+
+### Intelligent Alerts
+
+- AQI threshold rules.
+- Stale observation detection.
+- Pause and resume.
+- Manual evaluation.
+- Cooldown deduplication.
+- Subscription confirmation checks.
+
+---
+
+## 🛠️ 08. Technology Stack
+
+### Frontend
+
+![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+
+- React 18
+- Vite
+- TypeScript
+- Tailwind CSS
+- React Router
+- Recharts
+- Lucide
+- Leaflet
+
+### Backend
+
+- Node.js
+- Express
+- AWS Lambda
+- Zod
+- Vitest
+
+### Cloud Infrastructure
+
+- AWS Amplify
+- Amazon API Gateway
+- Amazon Cognito
+- Amazon DynamoDB
+- Amazon EventBridge
+- Amazon SNS
+- Amazon S3
+- AWS Systems Manager
+- Amazon CloudWatch
+
+---
+
+## 🚀 09. Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+- Optional WAQI or data.gov.in API credentials
+
+### Clone Repository
+
+```bash
 git clone <YOUR_GITHUB_REPOSITORY_URL>
+
 cd FROSTGUARD-AI
+```
 
+### Install Dependencies
+
+```bash
 npm install
+```
+
+### Configure Environment
+
+```bash
 cp .env.example .env
+```
 
-# Add optional provider keys to .env on the server side only.
+Configure optional server-side provider credentials in `.env`.
+
+Never expose secret API keys through frontend `VITE_*` variables.
+
+### Start Development Server
+
+```bash
 npm run dev
-The local Express + Vite preview is available at http://localhost:3000.
-Verify the project
-npm test
-npx tsc --noEmit
-npm run build
-The project report records 32 Vitest tests across 7 test files:
-Test file
-Tests
-distance.test.ts
-3
-aqi.test.ts
-7
-normalize.test.ts
-4
-airtrust.test.ts
-7
-frostengine.test.ts
-3
-alert.test.ts
-5
-auth.test.ts
-3
-Total
-32
-The CPCB normalization tests use the checked-in fixture at data/fixtures/cpcb-sample.json.
-☁️ AWS deployment
-Deployment note: The project includes AWS SAM deployment blueprints and scripts. Run deployment from a machine with AWS CLI, AWS SAM CLI and configured credentials. Do not describe the cloud stack as live until deployment has actually succeeded.
-Set the region and frontend origin:
-export AWS_DEFAULT_REGION=ap-south-1
-export ALLOWED_ORIGIN="https://main.<your-amplify-domain>.amplifyapp.com"
+```
 
+Local application:
+
+```text
+http://localhost:3000
+```
+
+---
+
+## 🧪 10. Testing and Verification
+
+The project includes 32 automated Vitest tests across seven test files.
+
+### Test Coverage
+
+| Test File | Tests |
+|---|---:|
+| distance.test.ts | 3 |
+| aqi.test.ts | 7 |
+| normalize.test.ts | 4 |
+| airtrust.test.ts | 7 |
+| frostengine.test.ts | 3 |
+| alert.test.ts | 5 |
+| auth.test.ts | 3 |
+| **TOTAL** | **32** |
+
+### Run Tests
+
+```bash
+npm test
+```
+
+### TypeScript Verification
+
+```bash
+npx tsc --noEmit
+```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+---
+
+## ☁️ 11. AWS Deployment
+
+**Target Region: ap-south-1 (Mumbai)**
+
+The project includes AWS SAM infrastructure templates and deployment scripts.
+
+AWS CLI, SAM CLI and configured AWS credentials are required.
+
+### Configure Region
+
+```bash
+export AWS_DEFAULT_REGION=ap-south-1
+```
+
+### Configure Frontend Origin
+
+```bash
+export ALLOWED_ORIGIN="https://main.<your-amplify-domain>.amplifyapp.com"
+```
+
+### Deploy
+
+```bash
 ./scripts/deploy.sh
-Store optional provider credentials in SSM Parameter Store as SecureString values:
+```
+
+### Secure API Credentials
+
+Store provider keys using AWS Systems Manager Parameter Store.
+
+```bash
 aws ssm put-parameter \
   --region ap-south-1 \
   --name /frostguard/waqi-api-token \
   --type SecureString \
   --value "<WAQI_TOKEN>"
+```
 
+```bash
 aws ssm put-parameter \
   --region ap-south-1 \
   --name /frostguard/datagov-api-key \
   --type SecureString \
   --value "<DATA_GOV_API_KEY>"
-Configure these frontend variables in Amplify:
-VITE_API_URL=<API_GATEWAY_URL>
-VITE_USER_POOL_ID=<COGNITO_USER_POOL_ID>
-VITE_USER_POOL_CLIENT_ID=<COGNITO_APP_CLIENT_ID>
-VITE_AWS_REGION=ap-south-1
-Never put provider secrets in VITE_* variables—Vite exposes those values to browser code.
-To remove the deployed stack, use ./scripts/cleanup.sh. Empty the S3 reports bucket first, as required by the cleanup workflow.
-🔐 Security by design
-Upstream API keys remain server-side in environment configuration / SSM SecureString.
-Local preview uses salted scrypt password hashing and timingSafeEqual; AWS authentication uses Cognito.
-Bearer JWTs are held in memory, not localStorage or sessionStorage.
-User ownership is derived from the verified JWT sub.
-Zod validates inputs; authenticated CORS uses an explicit HTTPS origin.
-CSV values are formula-neutralized and Leaflet popup content is HTML-escaped.
-S3 blocks public access, enforces TLS and uses server-side encryption.
-Lambda roles follow least-privilege access patterns.
-More detail: docs/security.md.
-💸 Cost awareness
-The following are rough light-demo estimates, not guaranteed prices or a promise of free usage:
-EventBridge and scheduled Lambda workloads may fit within applicable free-tier allowances at low volume.
-DynamoDB on-demand usage for a small demo may be low, depending on reads and writes.
-API Gateway, S3, SNS and CloudWatch costs depend on traffic, retention and data transfer.
-Amplify build minutes and bandwidth can add cost.
-Set an AWS Budget alert (for example, US$5) before sharing a public deployment. Check current AWS pricing and free-tier eligibility for your account and region.
-⚠️ Limitations & next steps
-FrostEngine compares current observations; it does not predict future air quality.
-Physical monitoring stations may be sparse or distant from a selected ground.
-Provider uptime, timestamp quality and pollutant coverage can vary.
-Potential next steps: OpenAQ v3 adapter, CloudWatch log-retention policies, smoother Cognito / Amplify Auth integration and multilingual winter advisories.
-🎥 Hackathon demo checklist
-For the WINTERHACKS submission video (under 3 minutes), show:
-The winter use case: a campus cricket captain choosing a practice ground.
-The dashboard and the source / timestamp behind an observation.
-Two or more grounds in Compare, highlighting distance and AirTrust.
-FrostEngine activity guidance and its uncertainty warning.
-The AWS architecture and where the AWS services fit.
-Keep the demo focused on a working end-to-end flow. Clearly distinguish a local demonstration from a deployment that is actually live on AWS.
-🤖 AI-tool disclosure
-AI-assisted coding workflows (Google AI Studio / Gemini) supported architecture scaffolding, test authoring and documentation review. Data-source attribution, CPCB normalization rules, tests, security assertions and AWS SAM configuration were checked as part of the development workflow. No air-quality readings or cloud deployment outcomes are intentionally fabricated.
-📜 License
-Released under the MIT License.
+```
 
-❄️ Built for clearer decisions on colder mornings.
-FROSTGUARD AI · WINTERHACKS 2026 · WeMakeDevs × AWS Builder Center
-Know the air. Trust the data. Make smarter outdoor decisions.
+### AWS Amplify Environment Variables
+
+```env
+VITE_API_URL=<API_GATEWAY_URL>
+
+VITE_USER_POOL_ID=<COGNITO_USER_POOL_ID>
+
+VITE_USER_POOL_CLIENT_ID=<COGNITO_APP_CLIENT_ID>
+
+VITE_AWS_REGION=ap-south-1
+```
+
+**Security:** Never store private provider credentials inside frontend environment variables.
+
+---
+
+## 🔐 12. Security Architecture
+
+FROSTGUARD AI incorporates multiple security safeguards.
+
+- Server-side API credentials.
+- SSM SecureString secret management.
+- Salted scrypt password hashing for local preview.
+- Timing-safe password comparison.
+- Amazon Cognito authentication in AWS.
+- In-memory JWT handling.
+- No localStorage or sessionStorage token persistence.
+- JWT-based user ownership.
+- Zod input validation.
+- Strict HTTPS CORS.
+- Formula-safe CSV export.
+- HTML-escaped Leaflet popups.
+- Private S3 bucket.
+- TLS-only bucket policy.
+- Least-privilege Lambda IAM permissions.
+
+See:
+
+- `docs/security.md`
+- `docs/api.md`
+
+---
+
+## 💰 13. Estimated AWS Operating Costs
+
+Costs depend on usage, region, account eligibility and data transfer.
+
+For light demonstration workloads:
+
+- Lambda and EventBridge may fit applicable free-tier allowances.
+- DynamoDB on-demand costs depend on reads and writes.
+- API Gateway costs depend on request volume.
+- S3 storage and transfer depend on exported reports.
+- Amplify build minutes and bandwidth may incur charges.
+- SNS and CloudWatch usage may incur additional charges.
+
+**Recommendation:** Configure an AWS Budget alert, such as US$5, before public deployment.
+
+These are estimates, not guaranteed free-service commitments.
+
+---
+
+## ⚠️ 14. Limitations and Future Improvements
+
+### Current Limitations
+
+- FrostEngine compares current observations, not future forecasts.
+- Monitoring stations may be far from selected grounds.
+- Provider availability can vary.
+- Some observations may have incomplete pollutant measurements.
+
+### Future Roadmap
+
+- OpenAQ v3 integration.
+- Improved CloudWatch log retention.
+- Seamless Cognito and Amplify Auth integration.
+- Multilingual winter advisories.
+- Additional environmental intelligence.
+- Expanded monitoring station coverage.
+
+---
+
+## 🎥 15. WINTERHACKS 2026 Demo
+
+**Event:** WINTERHACKS 2026  
+**Organized by:** WeMakeDevs  
+**In collaboration with:** AWS Builder Center  
+**Theme:** Winter and Festive Season  
+**Event Dates:** December 17–20, 2026  
+**Platform:** Online Across India
+
+### Our Demo Story
+
+Imagine a campus cricket captain planning morning practice during winter smog.
+
+Instead of trusting one AQI number, the captain can:
+
+1. Open the FrostGuard dashboard.
+2. Inspect current air-quality observations.
+3. Compare multiple cricket grounds.
+4. Check station distance and observation freshness.
+5. Evaluate AirTrust reliability.
+6. Use FrostEngine to compare current conditions.
+7. Review uncertainty warnings before making an informed decision.
+
+### Hackathon Submission Focus
+
+- Real-world winter problem.
+- Practical environmental intelligence.
+- Transparent data reliability.
+- Working application features.
+- AWS serverless architecture.
+- Secure backend infrastructure.
+- Clear and explainable recommendations.
+
+---
+
+## 🤖 16. AI-Assisted Development Disclosure
+
+AI-assisted development workflows using Google AI Studio / Gemini supported:
+
+- Architecture scaffolding.
+- Code development assistance.
+- Test authoring.
+- Documentation review.
+
+Data-source attribution, CPCB normalization rules, automated tests, security assertions and AWS SAM configuration were checked during development.
+
+No air-quality readings or cloud deployment outcomes are intentionally fabricated.
+
+---
+
+## 📜 17. License
+
+This project is released under the **MIT License**.
+
+See [LICENSE](LICENSE) for details.
+
+---
+
+<div align="center">
+
+# ❄️ Making Every Winter Decision Smarter
+
+**FROSTGUARD AI**
+
+*Know the air. Trust the data. Make smarter outdoor decisions.*
+
+Built with ❤️ and AWS for
+
+### WINTERHACKS 2026
+
+**WeMakeDevs × AWS Builder Center**
+
+[![AWS](https://img.shields.io/badge/POWERED%20BY-AWS-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![MIT](https://img.shields.io/badge/OPEN%20SOURCE-MIT-22C55E?style=for-the-badge)](LICENSE)
+
+**❄️ Stay Informed. Stay Aware. Make Smarter Outdoor Decisions.**
+
+</div>
