@@ -1,0 +1,2196 @@
+Below is the consolidated final master development prompt for FROSTGUARD AI. It preserves your complete implementation specification, priorities, AWS architecture, technical requirements, testing plan, deployment process, and hackathon submission strategy.
+
+Use this as the single source of truth in your coding agent. The agent must build and verify a working application, not just generate a UI mockup.
+
+# FROSTGUARD AI — COMPLETE DEVELOPMENT PROMPT
+## Implementation Specification | WINTERHACKS 2026
+### WeMakeDevs × AWS Builder Center
+
+**INSTRUCTION:** Paste this entire document into your coding agent. Treat it as the single source of truth for the project. Follow the specifications, build order, cut lines, and honesty requirements.
+
+**DEADLINE:** Sunday, December 20, 2026, 11:59 PM IST
+**TARGET SUBMISSION:** Sunday, December 20, 2026, 10:30 PM IST
+**HACKATHON:** WINTERHACKS 2026
+**PROJECT:** FROSTGUARD AI
+
+---
+
+# PART A — MISSION, RULES AND SCOPE
+
+## A1. Your role
+
+You are a senior full-stack engineer, AWS serverless architect, data engineer, and application security engineer.
+
+Build FROSTGUARD AI end to end, including:
+
+- Frontend and responsive user interface.
+- Backend APIs and business logic.
+- Real air-quality data integration.
+- AirTrust calculation engine.
+- AWS serverless infrastructure.
+- Authentication and database.
+- Automated tests.
+- AWS deployment.
+- Documentation and architecture diagrams.
+- Hackathon submission assets.
+
+Do not stop at a UI mockup, static prototype, or simulated backend.
+
+Build a functional application with verifiable AWS integration.
+
+## A2. Product definition
+
+**Product name:** FROSTGUARD AI
+
+**Tagline:** Know the air. Trust the data. Make smarter outdoor decisions.
+
+**Problem statement:**
+
+During winter, air pollution and smog can affect outdoor activities. People often decide whether to play cricket, run, cycle, or walk based on a single AQI number.
+
+However, that number may come from a distant monitoring station, an outdated observation, or incomplete pollutant information.
+
+FROSTGUARD AI addresses this problem by displaying air-quality observations alongside an understandable assessment of how reliable the underlying data is.
+
+**Primary demonstration persona:**
+
+A campus cricket captain deciding which ground to choose for practice based on current air-quality observations.
+
+**Core innovation: AirTrust Score**
+
+AirTrust is a 0–100 score that measures the reliability of an air-quality observation.
+
+It measures DATA RELIABILITY, NOT AIR SAFETY.
+
+## A3. Honesty and safety requirements
+
+These requirements are mandatory.
+
+1. Never fabricate air-quality readings.
+2. Never label stale, cached, fixture, or sample data as live.
+3. Never invent API endpoints, AWS deployment URLs, credentials, or successful test results.
+4. Never claim a feature works unless it has been implemented and verified.
+5. Clearly label unfinished features in the application and README.
+6. Never expose API keys, AWS credentials, JWT secrets, or other sensitive values in frontend code or GitHub.
+7. Do not make future safety or forecast claims based only on current observations.
+8. Distinguish official AQI from estimated AQI.
+9. Distinguish AirTrust data confidence from public-health guidance.
+10. When the data is insufficient, return INSUFFICIENT_DATA instead of inventing a score.
+11. Do not use AI-generated recommendations to override the deterministic decision engine.
+12. Do not claim clinical, medical, or environmental certification.
+
+## A4. Scope and priorities
+
+### MUST BUILD — MVP
+
+- M1: LiveAQI view.
+- M2: Scheduled data ingestion using EventBridge, Lambda, and DynamoDB.
+- M3: AirTrust calculation with factor breakdown and INSUFFICIENT_DATA handling.
+- M4: Location selection with curated grounds and monitoring stations by city.
+- M5: Location comparison.
+- M6: FrostEngine explainable recommendations.
+- M7: Cognito authentication and saved locations.
+- M8: AWS deployment using Amplify, API Gateway, and Lambda.
+- Public GitHub repository.
+- Complete README and architecture diagram.
+
+### SHOULD BUILD — ONLY AFTER THE MVP WORKS ON THE DEPLOYED URL
+
+Implement in this order:
+
+- S1: FrostAlert using SNS.
+- S3: Interactive map using Leaflet.
+- S2: Historical charts.
+- S4: CSV report export using S3 pre-signed URLs.
+- S5: Amazon Bedrock plain-language explanation, only if model access is already enabled and time permits.
+
+### CUT — DO NOT BUILD
+
+- Admin dashboard.
+- Secret Santa.
+- Dark mode.
+- Internationalization.
+- SMS notifications.
+- Profile images.
+- Account deletion.
+- Playwright.
+- Forecasting models.
+- Paid third-party AI APIs.
+
+Do not add unrelated features. Focus on a working, polished environmental intelligence product.
+
+## A5. Hackathon judging strategy
+
+Optimize for:
+
+- Real-world impact.
+- Originality of AirTrust.
+- Actual AWS integration.
+- Clear user experience.
+- Reliability and execution.
+- A working end-to-end demonstration.
+- A concise YouTube demo under three minutes.
+
+One fully working feature is more valuable than five unfinished features.
+
+Judges must be able to understand the problem, see the innovation, and verify AWS usage through the submitted materials.
+
+---
+
+# PART B — TECHNOLOGY STACK
+
+Use the following stack unless a verified compatibility issue requires a documented adjustment.
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18 |
+| Build tool | Vite |
+| Language | TypeScript, strict mode |
+| Styling | Tailwind CSS |
+| Routing | React Router |
+| Charts | Recharts |
+| Icons | Lucide |
+| Validation | Zod |
+| Maps | Leaflet / react-leaflet |
+| Authentication | Amazon Cognito |
+| Auth SDK | amazon-cognito-identity-js or AWS Amplify Auth v6 |
+| API | Amazon API Gateway HTTP API |
+| Compute | AWS Lambda |
+| Runtime | Node.js 20 |
+| Backend language | TypeScript |
+| Bundling | esbuild |
+| Database | Amazon DynamoDB |
+| Scheduling | EventBridge |
+| Notifications | Amazon SNS |
+| File storage | Amazon S3 |
+| Secrets | SSM Parameter Store SecureString |
+| Logging | Amazon CloudWatch |
+| Infrastructure | AWS SAM |
+| Testing | Vitest |
+| Hosting | AWS Amplify Hosting |
+
+Use a single DynamoDB table named `FrostguardTable`, with a partition key, sort key, GSI1, and TTL attribute named `ttl`.
+
+---
+
+# PART C — PREFLIGHT AND DATA VERIFICATION
+
+Complete this before implementing the parser or committing to deployment.
+
+## C1. Environment checks
+
+Run:
+
+```bash
+node -v
+npm -v
+git --version
+aws --version
+sam --version
+aws sts get-caller-identity
+aws configure get region
+```
+
+Use `ap-south-1` (Mumbai) unless the configured AWS account or deployment constraints require another region.
+
+If AWS credentials are missing:
+
+- Report the issue clearly.
+- Continue local development.
+- Continue unit testing.
+- Prepare deployment files and exact deployment commands.
+- Do not claim AWS deployment succeeded.
+
+## C2. Ask the user for required inputs
+
+Ask once for:
+
+1. data.gov.in API key.
+2. GitHub repository name.
+3. Four to six cricket grounds or areas, with latitude and longitude.
+4. Alert email address.
+
+Allow development to continue with documented placeholders where appropriate. Never commit actual secrets.
+
+## C3. Verify the real government data API
+
+Dataset:
+
+**Real time Air Quality Index from various locations**
+
+Official dataset page:
+
+https://data.gov.in/resource/real-time-air-quality-index-various-locations
+
+API format:
+
+```text
+GET https://api.data.gov.in/resource/<RESOURCE_ID>?api-key=<KEY>&format=json&limit=100
+```
+
+Find and verify the real resource ID from the official dataset page.
+
+Call the actual API once before writing the parser.
+
+Inspect:
+
+- Response structure.
+- Actual field names.
+- Timestamp format.
+- Pollutant identifiers.
+- Numeric formats.
+- Missing values.
+- Station names.
+- Coordinates.
+- Whether official AQI is included.
+- Whether one record represents one pollutant or one station.
+
+Commonly observed fields may include:
+
+```text
+country
+state
+city
+station
+last_update
+latitude
+longitude
+pollutant_id
+pollutant_min
+pollutant_max
+pollutant_avg
+pollutant_unit
+```
+
+These are examples only. Verify the actual schema.
+
+The source may provide one record per station per pollutant. If so, group records by station before creating observations.
+
+Save the raw response:
+
+```text
+data/fixtures/cpcb-sample.json
+```
+
+Document the verified schema in:
+
+```text
+docs/data-model.md
+```
+
+Check the dataset's license and usage terms. Include appropriate source attribution in the UI footer and README.
+
+If no official AQI field is available, estimate AQI using Part D3 and explicitly label it:
+
+**Estimated AQI from reported pollutant averages (CPCB breakpoints).**
+
+Never represent an estimated AQI as an official station AQI.
+
+---
+
+# PART D — CORE BACKEND LOGIC
+
+Place the pure business logic in:
+
+```text
+backend/src/core/
+```
+
+Keep calculations deterministic, independently testable, and separate from AWS handlers.
+
+## D1. Core types
+
+Create `types.ts`.
+
+```typescript
+export type PollutantId =
+  | "PM2.5"
+  | "PM10"
+  | "NO2"
+  | "SO2"
+  | "CO"
+  | "OZONE"
+  | "NH3";
+
+export interface Observation {
+  stationId: string;
+  stationName: string;
+  city: string;
+  state: string;
+  lat: number | null;
+  lng: number | null;
+
+  // UTC ISO timestamp or null if parsing failed.
+  sourceTimestamp: string | null;
+
+  fetchedAt: string;
+
+  pollutants: Partial<Record<PollutantId, number | null>>;
+
+  aqi: number | null;
+
+  aqiBasis: "official" | "estimated" | null;
+
+  dominantPollutant?: PollutantId;
+}
+
+export interface Factor {
+  value: number;
+  weight: number;
+  detail: string;
+}
+
+export interface AirTrustResult {
+  score: number | null;
+
+  band:
+    | "HIGH"
+    | "MODERATE"
+    | "LOW"
+    | "VERY_LOW"
+    | "INSUFFICIENT_DATA";
+
+  factors: {
+    freshness: Factor;
+    distance: Factor;
+    completeness: Factor;
+    consistency: Factor;
+  };
+
+  reasons: string[];
+
+  disclaimer: string;
+}
+```
+
+The nullable timestamp and coordinates must be handled safely throughout the backend.
+
+## D2. Data normalization
+
+Create `normalize.ts`.
+
+Requirements:
+
+1. Group source records by state, city, and station.
+2. Convert pollutant identifiers into the normalized pollutant map.
+3. Use `pollutant_avg`.
+4. If `pollutant_avg` is `NA`, store null.
+5. Never silently substitute minimum or maximum pollutant values.
+6. Parse latitude and longitude into numbers.
+7. Reject invalid coordinates.
+8. Accept India coordinate bounds only:
+
+```text
+Latitude: 6 to 38
+Longitude: 68 to 98
+```
+
+9. Count skipped records.
+10. Return structured parsing errors.
+11. Generate stable station IDs:
+
+```text
+slug(state-city-station)
+```
+
+12. Parse timestamps in `Asia/Kolkata` and convert them to UTC ISO strings.
+13. If the timestamp cannot be parsed, return null and mark the observation invalid for AirTrust.
+
+Return:
+
+```typescript
+{
+  observations,
+  skippedCount,
+  errors
+}
+```
+
+Do not crash the entire ingestion job because one record is malformed.
+
+## D3. Indian CPCB AQI calculation
+
+Create `aqi.ts`.
+
+Categories:
+
+| AQI | Category |
+|---|---|
+| 0–50 | Good |
+| 51–100 | Satisfactory |
+| 101–200 | Moderate |
+| 201–300 | Poor |
+| 301–400 | Very Poor |
+| 401–500 | Severe |
+
+When official AQI is unavailable, estimate it using the maximum available pollutant sub-index.
+
+At minimum, require PM2.5 or PM10 to estimate AQI.
+
+Use linear interpolation between verified CPCB concentration breakpoints.
+
+Proposed concentration bands:
+
+| Pollutant | Concentration bands |
+|---|---|
+| PM2.5 (µg/m³) | 0–30, 31–60, 61–90, 91–120, 121–250, 251+ |
+| PM10 (µg/m³) | 0–50, 51–100, 101–250, 251–350, 351–430, 431+ |
+| NO2 (µg/m³) | 0–40, 41–80, 81–180, 181–280, 281–400, 401+ |
+| SO2 (µg/m³) | 0–40, 41–80, 81–380, 381–800, 801–1600, 1601+ |
+| CO (mg/m³) | 0–1, 1.1–2, 2.1–10, 10.1–17, 17.1–34, 34.1+ |
+| O3 (µg/m³) | 0–50, 51–100, 101–168, 169–208, 209–748, 749+ |
+
+Map these bands to the corresponding AQI index bands:
+
+```text
+0–50
+51–100
+101–200
+201–300
+301–400
+401–500
+```
+
+**Mandatory verification:** Verify the concentration breakpoints against the official CPCB National AQI documentation before finalizing the implementation.
+
+Do not silently treat these proposed ranges as verified standards.
+
+Add unit tests for:
+
+- Every pollutant band edge.
+- Every AQI category edge.
+- Missing pollutants.
+- Maximum sub-index selection.
+- Out-of-range values.
+- Missing PM2.5 and PM10.
+
+Important limitation:
+
+CPCB AQI calculations normally use specified averaging periods, including 24-hour averages for relevant pollutants. Source averages may not satisfy these periods.
+
+Therefore:
+
+- Label calculated values as estimated.
+- Explain the averaging-period limitation in the UI.
+- Never call an estimated value official AQI.
+
+## D4. Distance calculation
+
+Create `distance.ts`.
+
+Implement the Haversine formula:
+
+```typescript
+haversine(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number
+```
+
+Return kilometers.
+
+Add tests using known city pairs, such as Mumbai–Pune, with reasonable tolerances.
+
+## D5. AirTrust engine
+
+Create `airtrust.ts`.
+
+The calculation must be pure, deterministic, and fully unit-tested.
+
+Formula:
+
+```text
+AirTrust =
+round(
+  0.40 × Freshness +
+  0.25 × Distance +
+  0.20 × Completeness +
+  0.15 × Consistency
+)
+```
+
+All factors must be between 0 and 100.
+
+### Factor 1: Freshness — 40%
+
+Based on observation age:
+
+```text
+Age <= 1 hour:
+100
+
+Age between 1 and 24 hours:
+Linear reduction from 100 to 0
+
+Age >= 24 hours:
+0
+```
+
+### Factor 2: Distance — 25%
+
+Based on distance from the selected user location to the monitoring station:
+
+```text
+Distance <= 2 km:
+100
+
+Distance between 2 and 25 km:
+Linear reduction from 100 to 0
+
+Distance >= 25 km:
+0
+```
+
+### Factor 3: Completeness — 20%
+
+Weighted share of available pollutants:
+
+```text
+PM2.5 = 2
+PM10  = 2
+NO2   = 1
+SO2   = 1
+CO    = 1
+OZONE = 1
+```
+
+Calculate the percentage of available weighted pollutants.
+
+### Factor 4: Consistency — 15%
+
+Start at 100.
+
+Subtract:
+
+```text
+40 points for any negative pollutant value.
+
+30 points for any pollutant above plausible maximum:
+
+PM2.5 > 1000
+PM10  > 2000
+NO2   > 1000
+SO2   > 1000
+CO    > 100 mg/m³
+O3    > 1000
+
+20 points if reported/estimated AQI differs
+from the PM-based sub-index by more than 100.
+```
+
+Floor the score at zero.
+
+### Insufficient data conditions
+
+Return:
+
+```text
+score = null
+band = INSUFFICIENT_DATA
+```
+
+When any mandatory condition applies:
+
+- Invalid or missing source timestamp.
+- Missing coordinates.
+- Neither PM2.5 nor PM10 is available.
+
+### AirTrust bands
+
+| Score | Band |
+|---|---|
+| 85–100 | HIGH |
+| 65–84 | MODERATE |
+| 40–64 | LOW |
+| 0–39 | VERY_LOW |
+
+### Explanation requirements
+
+Every factor must contain a human-readable sentence.
+
+Examples:
+
+```text
+Reading is 6.0 hours old.
+Station is 14.2 km from Gandhi Maidan.
+4 of 6 weighted pollutants are reported.
+No data-quality issues were found.
+```
+
+Include the weights and thresholds in `config.ts`, and return the relevant configuration in the API response so the frontend can explain the calculation.
+
+Distance must be calculated relative to the user's selected ground or searched location, not the monitoring station's city centre.
+
+Mandatory disclaimer:
+
+**AirTrust measures data reliability, not health safety. Always check the official AQI and public-health guidance.**
+
+## D6. FrostEngine
+
+Create `frostengine.ts`.
+
+This is an explainable deterministic recommendation engine. Do not claim it uses machine learning.
+
+Input:
+
+```typescript
+locations[]
+activity: "cricket" | "running" | "walking" | "cycling"
+```
+
+Each location must contain its best available station and observation.
+
+Choose the best station based on combined distance and observation age.
+
+### General AQI guidance
+
+Use cautious, generic public-health wording and defer to official guidance.
+
+| AQI category | Guidance |
+|---|---|
+| Good / Satisfactory | Generally suitable for normal outdoor activity; sensitive individuals should monitor symptoms. |
+| Moderate | Sensitive individuals should reduce prolonged heavy exertion; shorter sessions may be appropriate for most people. |
+| Poor | Avoid prolonged or intense outdoor exercise; consider indoor alternatives. |
+| Very Poor / Severe | Avoid outdoor exercise and follow official public-health guidance. |
+
+### Activity sensitivity
+
+Cricket, running, and cycling are treated as more intensive activities than walking.
+
+For intensive activities, apply one category stricter than walking.
+
+Do not present this internal category adjustment as a formal medical threshold.
+
+### Ranking
+
+1. Rank trustworthy observations by lowest AQI first.
+2. Any location with AirTrust below 40 is flagged as weak.
+3. INSUFFICIENT_DATA is also flagged as weak.
+4. Weak observations rank below trustworthy ones.
+5. If all locations are weak, return:
+
+**No location has reliable enough data right now.**
+
+Show the available readings with warnings instead of making an unsupported recommendation.
+
+### Output
+
+```typescript
+{
+  chosen,
+  aqi,
+  category,
+  airTrust,
+  reason,
+  uncertainty,
+  alternatives,
+  observationTime,
+  label: "Current-conditions comparison, not a forecast."
+}
+```
+
+Always display uncertainty and the observation timestamp.
+
+Never describe current observations as a prediction of future conditions.
+
+### Optional Bedrock enhancement
+
+Only implement if model access is already enabled.
+
+Bedrock may rephrase the deterministic reason in plain language using only the calculated fields.
+
+It must never:
+
+- Change the chosen location.
+- Change the AQI.
+- Change the AirTrust score.
+- Override the deterministic decision.
+- Invent environmental information.
+
+If Bedrock fails, fall back to the deterministic explanation.
+
+---
+
+# PART E — DATABASE DESIGN
+
+Use one DynamoDB table:
+
+```text
+FrostguardTable
+```
+
+Primary key:
+
+```text
+PK
+SK
+```
+
+GSI:
+
+```text
+GSI1PK
+GSI1SK
+```
+
+TTL attribute:
+
+```text
+ttl
+```
+
+Billing mode:
+
+```text
+PAY_PER_REQUEST
+```
+
+## E1. Station
+
+```text
+PK = STATION#<id>
+SK = META
+```
+
+Attributes:
+
+```text
+name
+city
+state
+lat
+lng
+GSI1PK = CITY#<city>
+GSI1SK = STATION#<id>
+```
+
+## E2. Observation
+
+```text
+PK = STATION#<id>
+SK = OBS#<UTC ISO>
+```
+
+Store the full normalized observation.
+
+TTL:
+
+```text
+now + 30 days
+```
+
+Use a conditional put:
+
+```text
+attribute_not_exists(SK)
+```
+
+to avoid duplicate observations.
+
+## E3. Latest
+
+```text
+PK = STATION#<id>
+SK = LATEST
+```
+
+Store the latest observation copy.
+
+Update only if the new source timestamp is newer.
+
+## E4. User
+
+```text
+PK = USER#<sub>
+SK = PROFILE
+```
+
+Attributes:
+
+```text
+displayName
+city
+```
+
+## E5. Saved location
+
+```text
+PK = USER#<sub>
+SK = LOC#<id>
+```
+
+Attributes:
+
+```text
+name
+lat
+lng
+activity
+```
+
+## E6. Alert rule
+
+```text
+PK = USER#<sub>
+SK = ALERT#<id>
+```
+
+Attributes:
+
+```text
+locationId
+stationId
+thresholdAqi
+staleHours
+cooldownMin
+email
+lastSentAt
+active
+```
+
+## E7. Alert event
+
+```text
+PK = ALERT#<id>
+SK = EVT#<UTC ISO>
+```
+
+Attributes:
+
+```text
+type
+snapshot
+ttl = now + 30 days
+```
+
+## E8. Access patterns
+
+Support:
+
+- Stations by city through GSI1.
+- Latest observation by station.
+- Historical observations by station and time range.
+- User locations by user partition key.
+- User alert rules by user partition key.
+- Alert events by alert partition key.
+
+All timestamps in DynamoDB must be UTC ISO strings.
+
+Display timestamps in `Asia/Kolkata` in the UI.
+
+---
+
+# PART F — BACKEND HANDLERS AND API
+
+## F1. AQI ingestion Lambda
+
+Handler:
+
+```text
+aqi-ingest
+```
+
+Schedule:
+
+```text
+Every 30 minutes
+```
+
+Make the interval configurable through:
+
+```text
+INGEST_RATE
+```
+
+Workflow:
+
+1. Fetch the official data source.
+2. Apply a 10-second timeout.
+3. Retry up to three times.
+4. Use exponential backoff and jitter.
+5. Handle HTTP 429.
+6. Normalize records.
+7. Group records by station.
+8. Upsert Station META.
+9. Write historical observations conditionally.
+10. Update LATEST only when the source timestamp is newer.
+11. Log a structured summary.
+
+Example log:
+
+```json
+{
+  "fetched": 100,
+  "written": 20,
+  "skipped": 3,
+  "durationMs": 1200
+}
+```
+
+These values are illustrative only; use actual runtime values in production logs.
+
+On provider failure:
+
+- Preserve existing database data.
+- Log the failure.
+- Emit CloudWatch error information.
+- Do not replace good data with empty or fabricated observations.
+
+The ingestion process must be idempotent.
+
+## F2. FrostGuard API
+
+Use one Lambda router or separate resource Lambdas. Prefer the simplest reliable implementation.
+
+### Public routes
+
+```text
+GET /api/v1/locations
+
+GET /api/v1/stations?city=
+
+GET /api/v1/stations/{id}
+
+GET /api/v1/nearby?lat=&lng=&radiusKm=&limit=
+
+GET /api/v1/airtrust?lat=&lng=&stationId=
+
+GET /api/v1/compare?locationIds=a,b,c
+
+GET /api/v1/recommend?locationIds=&activity=
+```
+
+Optional after MVP:
+
+```text
+GET /api/v1/history?stationId=&hours=
+```
+
+### Authenticated routes
+
+```text
+GET    /api/v1/me/locations
+PUT    /api/v1/me/locations
+DELETE /api/v1/me/locations
+
+GET    /api/v1/me/alerts
+POST   /api/v1/me/alerts
+PATCH  /api/v1/me/alerts
+DELETE /api/v1/me/alerts
+
+POST   /api/v1/me/report
+```
+
+Use a Cognito JWT authorizer for `/me/*` routes only.
+
+### Nearby stations
+
+For a simple MVP:
+
+- Load station metadata into memory on cold start.
+- Refresh the cache every 10 minutes.
+- Calculate distance using Haversine.
+- Return the nearest eligible stations.
+
+Do not make a DynamoDB full table scan on every API request.
+
+### API security
+
+- Validate all query parameters and request bodies using Zod.
+- Derive user identity only from the verified JWT `sub`.
+- Never accept a client-supplied user ID as the authorization identity.
+- Prevent users from reading another user's saved locations or alerts.
+- Use correct HTTP status codes.
+- Do not expose stack traces or internal errors.
+
+Status codes:
+
+```text
+200
+201
+400
+401
+403
+404
+429
+500
+```
+
+Response envelope:
+
+Success:
+
+```json
+{
+  "data": {},
+  "error": null
+}
+```
+
+Error:
+
+```json
+{
+  "data": null,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request."
+  }
+}
+```
+
+Public endpoints should use appropriate cache headers:
+
+```text
+Cache-Control: public, max-age=60
+```
+
+Use API Gateway throttling.
+
+CORS must allow only the deployed Amplify origin and localhost development origin.
+
+### Example comparison response
+
+```json
+{
+  "data": [
+    {
+      "locationId": "ground-1",
+      "name": "Gandhi Maidan",
+      "station": {
+        "id": "station-id",
+        "name": "Example Monitoring Station",
+        "distanceKm": 3.4
+      },
+      "observation": {
+        "aqi": 212,
+        "aqiBasis": "estimated",
+        "category": "Poor",
+        "reportedAt": "2026-12-19T13:30:00Z",
+        "ageHours": 1.5,
+        "pollutants": {
+          "PM2.5": 98,
+          "PM10": 210,
+          "NO2": null
+        }
+      },
+      "airTrust": {
+        "score": 88,
+        "band": "HIGH",
+        "factors": {},
+        "reasons": []
+      }
+    }
+  ],
+  "error": null
+}
+```
+
+This is a response-shape example, not real environmental data. Do not use it as a live reading.
+
+## F3. FrostAlert evaluator — S1
+
+Schedule after ingestion, every 30 minutes.
+
+For each active alert:
+
+1. Load latest observation.
+2. Evaluate AQI threshold.
+3. Evaluate AQI change against the last event.
+4. Evaluate stale observation threshold.
+5. Check whether the monitoring station has stopped updating.
+6. Apply cooldown.
+7. Publish SNS only when configured.
+8. Record the result.
+
+Deduplicate using alert events and `lastSentAt`.
+
+Possible outcomes:
+
+```text
+SENT
+FAILED
+SKIPPED
+```
+
+Never report `SENT` unless SNS publish succeeded.
+
+SNS email subscriptions require user confirmation.
+
+Show:
+
+```text
+Pending confirmation
+```
+
+until confirmation is verified.
+
+The in-app alert list is the baseline feature. Do not claim an email was delivered merely because an SNS publish request succeeded.
+
+## F4. CSV report export — S4
+
+1. Query historical observations.
+2. Build CSV.
+3. Upload to a private S3 bucket.
+4. Use a one-day lifecycle policy.
+5. Generate a five-minute pre-signed URL.
+6. Return the URL to the authenticated user.
+
+Never make the report bucket public.
+
+---
+
+# PART G — AWS INFRASTRUCTURE
+
+Use AWS SAM.
+
+Primary infrastructure file:
+
+```text
+template.yaml
+```
+
+## G1. Required resources
+
+- DynamoDB table.
+- GSI1.
+- DynamoDB TTL.
+- Cognito User Pool.
+- Cognito User Pool Client.
+- API Gateway HTTP API.
+- Cognito JWT authorizer.
+- AQI ingestion Lambda.
+- FrostGuard API Lambda.
+- EventBridge schedule.
+- SNS Topic.
+- Optional alert evaluator Lambda.
+- Optional report export Lambda.
+- Private S3 report bucket.
+- SSM parameter access.
+- CloudWatch logs.
+- CloudWatch alarms.
+
+Lambda defaults:
+
+```yaml
+Runtime: nodejs20.x
+Timeout: 15
+MemorySize: 256
+```
+
+Use esbuild.
+
+Cognito:
+
+- Email sign-in.
+- Password policy.
+- Email verification.
+- User Pool Client without client secret.
+- SRP authentication.
+
+Apply JWT authorization only to protected `/me/*` routes.
+
+## G2. IAM permissions
+
+Use least privilege.
+
+`frostguard-api`:
+
+- DynamoDB access required for API operations.
+- No SSM access.
+
+`aqi-ingest`:
+
+- DynamoDB write access.
+- `ssm:GetParameter` on only the API-key parameter.
+
+`alert-evaluator`:
+
+- Required DynamoDB read/write.
+- SNS publish permission on only the configured topic.
+
+`report-export`:
+
+- DynamoDB read.
+- S3 PutObject/GetObject on the report bucket prefix.
+
+Do not use unrestricted administrator policies for application Lambdas.
+
+## G3. SSM secret
+
+Parameter name:
+
+```text
+/frostguard/datagov-api-key
+```
+
+Type:
+
+```text
+SecureString
+```
+
+Example deployment command:
+
+```bash
+aws ssm put-parameter \
+  --name /frostguard/datagov-api-key \
+  --type SecureString \
+  --value "<YOUR_API_KEY>"
+```
+
+Do not place the real key in GitHub, source files, frontend environment variables, or screenshots.
+
+## G4. Deployment
+
+Build:
+
+```bash
+sam build
+```
+
+Deploy:
+
+```bash
+sam deploy --guided
+```
+
+Stack name:
+
+```text
+frostguard-ai
+```
+
+Region:
+
+```text
+ap-south-1
+```
+
+Outputs must include:
+
+```text
+ApiUrl
+UserPoolId
+UserPoolClientId
+TableName
+```
+
+## G5. Frontend environment
+
+Create `.env.example`:
+
+```env
+VITE_API_URL=
+VITE_USER_POOL_ID=
+VITE_USER_POOL_CLIENT_ID=
+VITE_AWS_REGION=ap-south-1
+```
+
+Never commit `.env` containing real credentials.
+
+## G6. Amplify configuration
+
+Create `amplify.yml` in the repository root.
+
+Build frontend:
+
+```bash
+npm ci
+npm run build
+```
+
+Working directory:
+
+```text
+web/
+```
+
+Artifacts:
+
+```text
+web/dist
+```
+
+Add SPA rewrite:
+
+```text
+/<*> -> /index.html (200)
+```
+
+Add `customHttp.yml` security headers:
+
+- HSTS.
+- X-Content-Type-Options.
+- X-Frame-Options.
+- Referrer-Policy.
+- Appropriate Content-Security-Policy.
+
+Allow required API and OpenStreetMap tile origins only.
+
+## G7. Cost controls
+
+Configure an AWS Budget alert at:
+
+```text
+$5
+```
+
+Send budget alerts to the supplied email.
+
+Document:
+
+- Free-tier limitations.
+- Potential charges.
+- Lambda invocation costs.
+- DynamoDB usage.
+- API Gateway usage.
+- Amplify hosting.
+- SNS usage.
+- S3 storage.
+
+Never claim that AWS usage is guaranteed free.
+
+Create cleanup instructions:
+
+```bash
+sam delete
+```
+
+Also document how to delete the SSM parameter and empty the S3 bucket.
+
+---
+
+# PART H — FRONTEND IMPLEMENTATION
+
+## H1. Routes
+
+Implement:
+
+```text
+/
+ /login
+ /register
+ /dashboard
+ /compare
+ /planner
+ /alerts
+ /history
+ /map
+ /about
+```
+
+Optional routes must be hidden or labelled unavailable until actually implemented.
+
+## H2. Main layout
+
+Desktop:
+
+- Top navigation.
+- Main content.
+- Footer.
+
+Mobile:
+
+- Responsive header.
+- Bottom tab navigation.
+- Touch-friendly cards and controls.
+
+Persistent `DataModeBadge`:
+
+```text
+LIVE
+STALE
+DEMO DATA
+```
+
+Rules:
+
+- LIVE: latest source data is less than three hours old.
+- STALE: data is older; display exact age.
+- DEMO DATA: sample or fixture mode only.
+
+Do not infer LIVE status from the time the application fetched a cached response. Use the source observation timestamp.
+
+## H3. Dashboard
+
+Location selection:
+
+- Curated grounds.
+- Search city.
+- Select monitoring station.
+
+Station card:
+
+- Large AQI number.
+- AQI category.
+- Official or estimated basis label.
+- Pollutant grid.
+- Missing pollutant values displayed as `Not available`.
+- Monitoring station name.
+- Distance in km.
+- Observation timestamp.
+- Data source attribution.
+
+Example timestamp presentation:
+
+```text
+Reported 3 hours ago (06:30 PM IST)
+```
+
+Use actual calculated timestamps, not hardcoded examples.
+
+AirTrust display:
+
+- Circular score indicator.
+- Confidence band.
+- Expandable breakdown.
+- Four factor bars.
+- Factor weights.
+- Human-readable explanations.
+- Permanent disclaimer.
+
+For INSUFFICIENT_DATA:
+
+- Grey indicator.
+- No numerical score.
+- Explanation of missing evidence.
+
+## H4. Compare
+
+Allow selection of two to four locations.
+
+Display:
+
+| Field | Description |
+|---|---|
+| Location | Ground name |
+| Station | Monitoring station |
+| Distance | Station distance |
+| Age | Observation age |
+| AQI | Reading |
+| Category | AQI category |
+| AirTrust | Data confidence |
+
+On mobile, display stacked cards.
+
+Clearly flag low-trust and insufficient-data locations.
+
+## H5. Planner
+
+Allow selection of:
+
+```text
+Cricket
+Running
+Walking
+Cycling
+```
+
+Show FrostEngine recommendation:
+
+- Selected location.
+- AQI.
+- AQI category.
+- AirTrust.
+- Explanation.
+- Uncertainty.
+- Alternatives.
+- Observation time.
+
+Always display:
+
+**Current-conditions comparison, not a forecast.**
+
+If no reliable observation is available, show the no-reliable-data message.
+
+## H6. Authentication
+
+Implement:
+
+- Registration.
+- Email verification.
+- Login.
+- Logout.
+- Protected routes.
+- Saved locations.
+
+Use Cognito.
+
+Synchronize saved locations with DynamoDB using authenticated API calls.
+
+Never store AWS secret credentials in browser code.
+
+## H7. Alerts — S1
+
+Implement:
+
+- Location.
+- AQI threshold.
+- Stale hours.
+- Email.
+- Alert status.
+- Pending confirmation state.
+- Recent alert events.
+
+## H8. History — S2
+
+Use Recharts.
+
+Charts:
+
+- AQI.
+- PM2.5.
+- PM10.
+- AirTrust over time.
+
+Mark stale observations clearly.
+
+## H9. Map — S3
+
+Use Leaflet and OpenStreetMap tiles.
+
+- Mark stations.
+- AQI category colors.
+- Grey markers for stale or missing data.
+- Popups with observation time and AirTrust.
+- Request user location only after explicit user action.
+
+Do not silently collect location.
+
+## H10. User experience and accessibility
+
+Mandatory:
+
+- Skeleton loading states.
+- Empty states.
+- Error states.
+- Retry actions.
+- Toast notifications.
+- Error boundary.
+- Keyboard navigation.
+- ARIA labels.
+- Visible focus indicators.
+- Minimum 4.5:1 text contrast.
+- Reduced-motion support.
+- Mobile-first design.
+- Test at 360px width.
+- Last-known data fallback when provider is unavailable.
+
+The application must not crash because an external data provider is unavailable.
+
+## H11. Design system
+
+Use:
+
+```text
+Midnight Navy: #101B35
+Winter Blue:   #63B8FF
+Ice Cyan:      #69E4E7
+Snow:          #F8FAFC
+```
+
+AQI category colors must remain distinguishable from the brand palette.
+
+Use appropriate category colors:
+
+- Good: green.
+- Satisfactory: yellow.
+- Moderate: orange.
+- Poor: red.
+- Very Poor: purple.
+- Severe: maroon.
+
+Build a polished, modern environmental intelligence dashboard. Prioritize readability and clear data presentation over unnecessary animations.
+
+---
+
+# PART I — TESTING REQUIREMENTS
+
+Use Vitest.
+
+All core tests must pass before submission.
+
+## I1. AirTrust tests
+
+File:
+
+```text
+airtrust.test.ts
+```
+
+Test:
+
+- Fresh observation.
+- 23-hour observation.
+- 25-hour observation.
+- 1 km station distance.
+- 10 km station distance.
+- 30 km station distance.
+- All pollutants available.
+- Only a few pollutants available.
+- Invalid timestamp.
+- Missing PM2.5 and PM10.
+- Weight sum equals 1.
+- Score bounds.
+- Band edges:
+
+```text
+39 / 40
+64 / 65
+84 / 85
+```
+
+## I2. AQI tests
+
+File:
+
+```text
+aqi.test.ts
+```
+
+Test:
+
+- Each pollutant band edge.
+- Each category boundary.
+- Maximum sub-index.
+- Missing PM2.5 and PM10.
+- Invalid values.
+
+## I3. Distance tests
+
+File:
+
+```text
+distance.test.ts
+```
+
+Test known city pairs within reasonable tolerance.
+
+## I4. Normalization tests
+
+File:
+
+```text
+normalize.test.ts
+```
+
+Test:
+
+- Grouping records per station.
+- `NA` handling.
+- Invalid coordinates.
+- Timestamp IST to UTC conversion.
+- Real fixture parsing.
+- Malformed records.
+- Skipped-record counts.
+
+Use:
+
+```text
+data/fixtures/cpcb-sample.json
+```
+
+## I5. FrostEngine tests
+
+File:
+
+```text
+frostengine.test.ts
+```
+
+Test:
+
+- Low-trust demotion.
+- All-weak-data message.
+- Activity strictness.
+- Output alternatives.
+- Timestamp output.
+- Required non-forecast label.
+- No unsupported forecast wording.
+
+## I6. Alert tests — S1
+
+File:
+
+```text
+alert.test.ts
+```
+
+Test:
+
+- Cooldown deduplication.
+- AQI threshold trigger.
+- AQI change trigger.
+- Stale observation trigger.
+- Failed SNS publish.
+- Pending subscription state.
+
+## I7. Authorization tests
+
+File:
+
+```text
+auth.test.ts
+```
+
+Test:
+
+- Missing JWT rejected on `/me/*`.
+- Invalid JWT rejected.
+- User A cannot access User B data.
+- User identity derived from JWT `sub`.
+- Invalid request bodies rejected.
+
+## I8. Manual deployed smoke test
+
+Use a private browser window and a mobile device.
+
+Test:
+
+1. Register.
+2. Verify email.
+3. Log in.
+4. Select location.
+5. See real or correctly labelled data.
+6. Open AirTrust.
+7. Compare locations.
+8. Get FrostEngine recommendation.
+9. Save a location.
+10. Test alerts if implemented.
+
+Document actual test results.
+
+---
+
+# PART J — BUILD ORDER AND CUT LINES
+
+Follow this order. Do not jump ahead.
+
+## Phase 1 — Scaffold and deployment
+
+**Saturday, December 19, 9 PM–11 PM**
+
+Tasks:
+
+- Scaffold repository.
+- Initialize frontend and backend.
+- Create SAM template.
+- Deploy hello-world endpoint.
+- Configure Cognito.
+- Create DynamoDB table.
+- Connect Amplify.
+- Make one real data API call.
+- Save verified fixture.
+
+**CUT LINE:** Public URL responds.
+
+If this fails, stop adding features and fix deployment.
+
+## Phase 2 — Core data and AirTrust
+
+**Saturday, 11 PM–2 AM**
+
+Tasks:
+
+- Normalize source data.
+- Implement AQI calculations.
+- Implement distance.
+- Implement AirTrust.
+- Add unit tests.
+- Implement ingestion Lambda.
+- Configure EventBridge.
+- Write station and observation records.
+
+**CUT LINE:** Real monitoring stations and timestamps exist in DynamoDB.
+
+## Phase 3 — MVP application
+
+**Sunday, 8 AM–11 AM**
+
+Tasks:
+
+- API handlers.
+- Dashboard.
+- LiveAQI.
+- AirTrust UI.
+- Compare.
+- FrostEngine.
+- Cognito authentication.
+- Saved locations.
+
+**CUT LINE:** Full MVP works on the deployed URL using actual or correctly labelled data.
+
+## Phase 4 — Optional features
+
+**Sunday, 11 AM–3 PM**
+
+Priority:
+
+1. FrostAlert.
+2. Map.
+3. History.
+4. CSV export.
+5. Bedrock explanation.
+
+Stop optional work if the MVP is not reliable.
+
+## Phase 5 — Final deployment and testing
+
+**Sunday, 3 PM–5 PM**
+
+- Deploy latest build.
+- Run tests.
+- Test mobile UI.
+- Test private-window authentication.
+- Fix critical bugs.
+- Verify AWS integration.
+
+**FEATURE FREEZE: 5 PM.**
+
+Do not introduce new major features after this point.
+
+## Phase 6 — Documentation
+
+**Sunday, 5 PM–7 PM**
+
+Prepare:
+
+- README.
+- Architecture diagram.
+- Screenshots.
+- API documentation.
+- Data model.
+- Security documentation.
+- Setup instructions.
+- Demo script.
+- Submission checklist.
+
+Create:
+
+```text
+docs/architecture.png
+```
+
+## Phase 7 — Demo recording
+
+**Sunday, 7 PM–9 PM**
+
+- Record the working application.
+- Keep the video under three minutes.
+- Upload to YouTube.
+- Verify the video is accessible.
+
+## Phase 8 — Final submission
+
+**Sunday, 9 PM–10:30 PM**
+
+- Verify repository is public.
+- Verify README and demo links.
+- Complete student verification.
+- Complete the official submission form.
+- Verify submission confirmation.
+
+Never wait until the final minute.
+
+If behind schedule, drop features in this order:
+
+```text
+S5 Bedrock
+S4 CSV
+S2 History
+S3 Map
+S1 Alerts
+```
+
+Never drop the working MVP, AWS demonstration, or submission video.
+
+---
+
+# PART K — REPOSITORY STRUCTURE
+
+Create:
+
+```text
+frostguard-ai/
+│
+├── README.md
+├── LICENSE
+├── .gitignore
+├── .env.example
+├── amplify.yml
+├── customHttp.yml
+├── template.yaml
+├── samconfig.toml.example
+│
+├── web/
+│   ├── src/
+│   │   ├── main.tsx
+│   │   ├── App.tsx
+│   │   ├── routes.tsx
+│   │   ├── auth/
+│   │   ├── lib/
+│   │   ├── components/
+│   │   ├── features/
+│   │   │   ├── airguard/
+│   │   │   ├── history/
+│   │   │   ├── map/
+│   │   │   └── alerts/
+│   │   └── pages/
+│   ├── index.html
+│   ├── vite.config.ts
+│   ├── tailwind.config.ts
+│   └── package.json
+│
+├── backend/
+│   ├── src/
+│   │   ├── handlers/
+│   │   │   ├── frostguard-api.ts
+│   │   │   ├── aqi-ingest.ts
+│   │   │   ├── alert-evaluator.ts
+│   │   │   └── report-export.ts
+│   │   ├── core/
+│   │   │   ├── types.ts
+│   │   │   ├── config.ts
+│   │   │   ├── normalize.ts
+│   │   │   ├── aqi.ts
+│   │   │   ├── distance.ts
+│   │   │   ├── airtrust.ts
+│   │   │   └── frostengine.ts
+│   │   └── shared/
+│   │       ├── db.ts
+│   │       ├── http.ts
+│   │       ├── logger.ts
+│   │       └── validate.ts
+│   ├── test/
+│   ├── package.json
+│   └── tsconfig.json
+│
+├── data/
+│   ├── locations.json
+│   ├── fixtures/
+│   │   └── cpcb-sample.json
+│   └── sample-observations.json
+│
+├── docs/
+│   ├── architecture.md
+│   ├── architecture.png
+│   ├── api.md
+│   ├── data-model.md
+│   ├── security.md
+│   ├── demo-script.md
+│   └── submission-checklist.md
+│
+└── scripts/
+    ├── deploy.sh
+    ├── cleanup.sh
+    └── seed-demo.ts
+```
+
+Sample observations must be development-only and explicitly labelled `DEMO DATA`.
+
+---
+
+# PART L — README REQUIREMENTS
+
+Write a professional, complete README.
+
+Include:
+
+1. Project title.
+2. Tagline.
+3. Live application URL.
+4. Demo video URL.
+5. Problem statement.
+6. Solution.
+7. Screenshots.
+8. AirTrust explanation.
+9. Formula and factor weights.
+10. AirTrust disclaimer.
+11. Architecture diagram.
+12. Explanation of every AWS service.
+13. Official data source and attribution.
+14. Data limitations.
+15. Official versus estimated AQI.
+16. Observation update cadence.
+17. No-forecast limitation.
+18. Local setup.
+19. Environment variables.
+20. AWS SAM deployment.
+21. SSM API-key configuration.
+22. Amplify deployment.
+23. Test instructions.
+24. Security notes.
+25. Cleanup instructions.
+26. Cost notes.
+27. AI coding-tool disclosure.
+28. Future work.
+29. License.
+
+Future work may mention Secret Santa as a completely separate future project, but it must not be included as a current FROSTGUARD feature.
+
+Do not invent live URLs, screenshots, test counts, or deployment claims.
+
+---
+
+# PART M — THREE-MINUTE DEMO SCRIPT
+
+Keep the final video below three minutes.
+
+## 0:00–0:20 — Problem
+
+Show the problem.
+
+"A campus cricket captain wants to choose a ground for practice. A single AQI number may not tell the whole story. The monitoring station could be far away or the observation could be old."
+
+## 0:20–1:30 — Live dashboard
+
+Show:
+
+- Two cricket grounds.
+- Real readings and timestamps.
+- A station that is distant or stale.
+- AirTrust breakdown.
+- Low-trust or insufficient-data case.
+- Compare screen.
+
+Explain the difference between AQI and AirTrust.
+
+## 1:30–2:00 — FrostEngine
+
+Select cricket.
+
+Show:
+
+- Recommended location, if evidence supports one.
+- Explanation.
+- Uncertainty.
+- Alternative locations.
+- Current-conditions disclaimer.
+
+Demonstrate that weak data is not blindly trusted.
+
+## 2:00–2:20 — FrostAlert
+
+Only if implemented.
+
+Show:
+
+- Create an alert.
+- Alert configuration.
+- In-app event or verified SNS state.
+
+Do not claim email delivery without verification.
+
+## 2:20–2:45 — AWS architecture
+
+Show the actual AWS console:
+
+- EventBridge schedule.
+- Lambda execution/logs.
+- DynamoDB records.
+- Cognito user.
+- API Gateway.
+- Amplify deployment.
+
+## 2:45–3:00 — Closing
+
+Show the live URL and public GitHub repository.
+
+Conclude with:
+
+"FROSTGUARD AI does more than show an AQI number. It helps people understand whether the data behind that number deserves their trust."
+
+Do not include invented statistics or unsupported impact claims.
+
+---
+
+# PART N — FINAL HACKATHON SUBMISSION CHECKLIST
+
+- [ ] Project built during the hackathon period.
+- [ ] Meaningful GitHub commits.
+- [ ] Public GitHub repository.
+- [ ] Complete README.
+- [ ] Architecture diagram.
+- [ ] Short project write-up.
+- [ ] YouTube demo under three minutes.
+- [ ] Video shows working application.
+- [ ] Video demonstrates actual AWS usage.
+- [ ] Live URL tested in a private window.
+- [ ] Mobile application tested.
+- [ ] Student verification completed on AWS Builder Center.
+- [ ] Required profile information completed.
+- [ ] Team details locked.
+- [ ] AI coding assistants disclosed.
+- [ ] Official submission form completed.
+- [ ] Submission confirmation verified.
+- [ ] Billing alarm configured.
+- [ ] Cleanup instructions documented.
+
+---
+
+# PART O — WORKING RULES FOR THE CODING AGENT
+
+These instructions override convenience or assumptions.
+
+1. Follow Part J in the specified order.
+2. Verify every cut line before moving to the next phase.
+3. Verify the real data schema before implementing the parser.
+4. Verify CPCB AQI breakpoints against official documentation.
+5. Never fabricate live readings.
+6. Never expose credentials or API keys.
+7. Never skip authorization.
+8. Never claim a deployment succeeded without checking it.
+9. Run unit tests and deployment checks.
+10. Keep the project runnable after every phase.
+11. Make small, frequent Git commits with clear messages.
+12. Do not build anything in the CUT list.
+13. Keep optional features behind the working MVP.
+14. Do not use fake AWS integration or decorative AWS logos as proof of cloud execution.
+15. If an external service is unavailable, explain the limitation and provide a safe fallback.
+16. If AWS credentials are unavailable, continue local development and prepare deployment instructions.
+17. Report actual results, not expected results.
+18. Do not invent successful test outputs.
+19. Keep all documentation synchronized with the actual implementation.
+20. Prioritize a reliable deployed application over extra functionality.
+
+After each phase, report exactly three concise sections:
+
+**DONE:** What has actually been completed and verified.
+
+**NEXT:** The next implementation step.
+
+**RISKS:** Outstanding blockers, missing credentials, data issues, deployment risks, or unfinished requirements.
+
+If a cut line fails, fix the blocker before proceeding.
+
+---
+
+# START EXECUTION NOW
+
+Execute these steps immediately:
+
+1. Run the preflight commands from Part C.
+2. Report the actual environment and AWS credential status.
+3. Ask once for the required user inputs.
+4. Verify the official data.gov.in dataset and real API schema.
+5. Create the repository using Part K.
+6. Create the frontend and backend project scaffolding.
+7. Create the SAM infrastructure.
+8. Deploy the hello-world stack if AWS credentials are available.
+9. Connect the frontend to Amplify.
+10. Verify the public URL before building additional features.
+
+**FINAL PRODUCT REQUIREMENT:**
+
+Deliver FROSTGUARD AI as a real, responsive, AWS-powered environmental intelligence platform with a working AirTrust engine, actual or honestly labelled air-quality data, explainable recommendations, reliable security, and a complete hackathon submission.
+
+**Do not optimize for the number of features. Optimize for a working product that judges can understand, use, and verify.**
+
+=====================================================================
+END OF MASTER DEVELOPMENT PROMPT
+=====================================================================
+
+One important execution rule: Build the deployed MVP first. Do not let optional features, especially Bedrock, maps, or notifications, delay the working AirTrust dashboard and its three-minute demonstration.

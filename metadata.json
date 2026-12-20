@@ -1,0 +1,6 @@
+{
+  "name": "FROSTGUARD AI",
+  "description": "Know the air. Trust the data. Real-time air quality intelligence with deterministic AirTrust reliability scoring and FrostEngine outdoor decision guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

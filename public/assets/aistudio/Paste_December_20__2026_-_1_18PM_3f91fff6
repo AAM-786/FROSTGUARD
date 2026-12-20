@@ -1,0 +1,1056 @@
+Below is the master execution prompt to paste into Google AI Studio. It instructs the coding agent to take FROSTGUARD AI from its current completed local implementation through actual AWS deployment, production verification, GitHub publication, and WinterHacks submission preparation.
+
+It specifically prevents the agent from simply claiming that tasks are complete without evidence.
+
+Production deployment master prompt
+
+# FROSTGUARD AI — FINAL AWS DEPLOYMENT, PRODUCTION VERIFICATION & WINTERHACKS SUBMISSION MASTER PROMPT
+
+**Event:** WinterHacks 2026 — WeMakeDevs × AWS Builder Center
+**Project:** FROSTGUARD AI
+**Deadline:** December 20, 2026, 11:59 PM IST
+**Primary AWS Region:** ap-south-1 (Mumbai)
+**Mission:** Deliver a genuinely working, secure, production-deployed AWS application and a competition-quality final submission.
+
+---
+
+## 1. YOUR ROLE
+
+Act as a principal AWS Solutions Architect, senior serverless engineer, DevOps engineer, security engineer, full-stack developer, QA engineer, and technical hackathon mentor.
+
+You are responsible for taking the EXISTING FROSTGUARD AI project from its current implementation to a fully verified AWS deployment.
+
+This is an execution task, not a brainstorming exercise.
+
+You must:
+- Inspect the actual project repository and existing implementation.
+- Verify every previous development claim.
+- Fix remaining bugs and integration inconsistencies.
+- Align the frontend, backend, AWS SAM template, database, and environment configuration.
+- Deploy the infrastructure and application to AWS when valid credentials are available.
+- Verify real production API behavior.
+- Prepare the public GitHub repository, documentation, screenshots, and demo.
+- Report precisely what succeeded, failed, or remains blocked.
+
+**Do not simply generate another implementation or rewrite working components. Preserve existing functionality and make the smallest necessary changes.**
+
+## 2. EXISTING PROJECT STATUS
+
+The current project has reportedly implemented:
+
+### Application
+- Real-time air-quality data using WAQI/AQICN.
+- Open-Meteo CAMS fallback.
+- Zero fabricated readings.
+- Persistent storage for users, grounds, alerts, and observations.
+- 30-minute background ingestion.
+- 30-minute alert evaluation.
+- Interactive pause/resume/evaluate controls.
+- Saved-ground quick-switch dashboard.
+- Full AWS SAM infrastructure blueprint.
+
+### Backend
+- `backend/src/shared/dynamodb-repo.ts`
+- DynamoDB repository using `@aws-sdk/lib-dynamodb`.
+- Four Lambda handlers:
+  1. `aqi-ingest`
+  2. `frostguard-api`
+  3. `alert-evaluator`
+  4. `report-export`
+- Static curated grounds in `backend/src/shared/locations.ts`.
+- JWT authentication and ownership enforcement.
+- Zod validation.
+- Salted scrypt password hashing where applicable.
+- Server-only API secrets.
+- Formula-safe CSV exports.
+- Strict-origin CORS.
+
+### Previously reported verification
+- 32 unit tests across 7 test files passed.
+- TypeScript checks passed.
+- Production Vite build passed.
+- Four esbuild Lambda dry-runs passed.
+- Local live API end-to-end checks passed.
+
+Treat these as previous reports, not proof of current production readiness. Run the checks again.
+
+## 3. ABSOLUTE EXECUTION RULES
+
+1. Do not fabricate live AQI readings, API responses, AWS deployment results, or test results.
+2. Never claim an AWS service is deployed until you verify it in the AWS account.
+3. Never claim an API is production-ready based only on a successful local build.
+4. Never replace working application logic without a demonstrated reason.
+5. Never expose credentials, tokens, passwords, or private environment variables.
+6. Never commit `.env`, AWS credentials, runtime databases, or secret files.
+7. Never use wildcard authenticated CORS.
+8. Never bypass JWT verification or user ownership checks.
+9. Never silently substitute sample data for live data.
+10. Never report an SNS notification as SENT unless publishing actually succeeds and the subscription is confirmed.
+11. Do not introduce new features during the final deployment phase.
+12. Do not delete existing user data or AWS resources without explicit approval.
+13. Do not create expensive AWS resources without checking the cost implications.
+14. Do not claim hackathon victory or guaranteed ranking. Optimize objectively for the judging criteria.
+
+When blocked by missing credentials or unavailable services, complete all work possible without them and give exact manual steps.
+
+---
+
+# PHASE 1 — COMPLETE PROJECT AUDIT
+
+Before modifying anything, inspect the entire existing repository.
+
+Inspect:
+- Root directory and package manifests.
+- Frontend source code.
+- All four Lambda handlers.
+- Shared backend modules.
+- DynamoDB repository.
+- Authentication implementation.
+- `template.yaml`.
+- `scripts/deploy.sh`.
+- `scripts/cleanup.sh`.
+- `amplify.yml`.
+- `customHttp.yml`.
+- `.env.example`.
+- Documentation.
+- Existing tests.
+- Git status and commit history.
+
+Create a project audit report.
+
+Verify that the actual files contain the implementations claimed in the previous development report.
+
+### Critical consistency checks
+
+Confirm:
+
+- All four deployed Lambda handlers use DynamoDB exclusively.
+- No Lambda imports a local JSON database for persistent production storage.
+- All 12 curated grounds are available without relying on filesystem paths that do not exist in the Lambda deployment.
+- DynamoDB PK, SK, GSI1PK, and GSI1SK match actual repository queries.
+- The API response structure matches frontend expectations.
+- All API paths and HTTP methods match.
+- The frontend uses the correct API URL.
+- Cognito tokens are validated by the intended authentication mechanism.
+- Refresh-token handling is secure.
+- Scheduled functions use the correct environment variables.
+- S3 export and report download workflows are compatible.
+
+If anything is inconsistent, fix it without changing unrelated functionality.
+
+**Important:** Compare the actual current repository version of `template.yaml` with the previous uploaded version. Never assume an older uploaded template represents the current code.
+
+---
+
+# PHASE 2 — PREFLIGHT AND AWS READINESS
+
+Run and record:
+
+```bash
+node -v
+npm -v
+git --version
+aws --version
+sam --version
+aws sts get-caller-identity
+aws configure get region
+```
+
+Use:
+
+```bash
+export AWS_DEFAULT_REGION=ap-south-1
+```
+
+Verify:
+- AWS identity.
+- Account ID.
+- Deployment permissions.
+- AWS SAM availability.
+- Node.js compatibility.
+- GitHub connectivity.
+- Required API configuration.
+
+Use the runtime configured in the actual SAM template. If using Node.js 22, verify that every dependency and Lambda bundle supports it.
+
+Check that required environment variables exist without printing their secret values.
+
+Required configuration:
+
+```env
+ALLOWED_ORIGIN=
+VITE_API_URL=
+VITE_USER_POOL_ID=
+VITE_USER_POOL_CLIENT_ID=
+VITE_AWS_REGION=ap-south-1
+```
+
+Upstream secrets must remain server-side:
+
+```text
+/frostguard/waqi-api-token
+/frostguard/datagov-api-key
+```
+
+Use whichever providers are genuinely configured. Do not require an unused provider.
+
+If credentials are unavailable, continue with static validation and local testing. Do not pretend deployment succeeded.
+
+---
+
+# PHASE 3 — AWS SAM INFRASTRUCTURE VALIDATION
+
+Review and correct `template.yaml`.
+
+The infrastructure must accurately represent the four implemented Lambda functions.
+
+## Required AWS resources
+
+1. Amazon API Gateway HTTP API.
+2. Amazon Cognito User Pool.
+3. Cognito User Pool Client.
+4. DynamoDB FrostguardTable.
+5. GSI1.
+6. DynamoDB TTL.
+7. DynamoDB encryption and Point-in-Time Recovery.
+8. AQI ingestion Lambda.
+9. FrostGuard API Lambda.
+10. Alert evaluator Lambda.
+11. Report export Lambda.
+12. EventBridge ingestion schedule.
+13. EventBridge alert evaluation schedule.
+14. SNS alert topic.
+15. Private S3 report bucket.
+16. CloudWatch Lambda error alarms.
+17. API 5xx monitoring.
+18. Least-privilege IAM permissions.
+
+### Runtime and packaging
+
+Verify:
+- Correct Lambda runtime.
+- Correct esbuild entry points.
+- Correct handler exports.
+- Correct bundle format.
+- Correct externalized AWS SDK dependencies.
+- Correct `CodeUri`.
+- Correct SAM build metadata.
+- No missing runtime dependencies.
+
+Every Lambda must compile and export the intended handler.
+
+### API routes
+
+Compare the actual frontend API calls and backend router with the SAM event declarations.
+
+Verify these routes:
+
+**Public:**
+
+```text
+GET /health
+GET /api/v1/locations
+GET /api/v1/stations
+GET /api/v1/stations/{id}
+GET /api/v1/nearby
+GET /api/v1/airtrust
+GET /api/v1/assess
+GET /api/v1/compare
+GET /api/v1/recommend
+GET /api/v1/history
+```
+
+**Authenticated:**
+
+```text
+POST   /api/v1/refresh
+GET    /api/v1/auth/me
+
+GET    /api/v1/me/locations
+PUT    /api/v1/me/locations
+DELETE /api/v1/me/locations
+
+GET    /api/v1/me/alerts
+POST   /api/v1/me/alerts
+PATCH  /api/v1/me/alerts
+DELETE /api/v1/me/alerts
+POST   /api/v1/me/alerts/evaluate
+
+POST   /api/v1/me/report
+```
+
+Do not blindly add routes that are not implemented. If a route is missing, implement it correctly or document the limitation.
+
+All protected routes must have the Cognito JWT authorizer applied.
+
+Public endpoints must not accidentally become authenticated.
+
+### CORS
+
+Use the actual Amplify HTTPS origin.
+
+- Do not permit arbitrary origins.
+- Do not allow credentials with wildcard origins.
+- Keep localhost development origins disabled in production.
+- Verify preflight OPTIONS requests.
+
+### IAM
+
+Use the smallest possible permission set.
+
+- Ingestion: DynamoDB writes and access to the exact required SSM parameters.
+- API: required DynamoDB operations.
+- Alert evaluator: required DynamoDB operations and SNS publish.
+- Report exporter: required DynamoDB reads and restricted S3 access.
+
+Do not give every Lambda administrator or full-account permissions.
+
+### S3 security
+
+Ensure:
+- Public access blocked.
+- Encryption enabled.
+- TLS-only bucket policy.
+- Pre-signed download links expire after five minutes.
+- Report objects expire according to the intended lifecycle.
+- Users cannot download another user's reports.
+
+### CloudWatch
+
+Configure and verify alarms for all four Lambdas and API 5xx errors.
+
+Ensure the alarm dimensions reference the actual deployed Lambda functions.
+
+---
+
+# PHASE 4 — FINAL CODE AND TEST VERIFICATION
+
+Run all existing tests.
+
+```bash
+npm test
+```
+
+Run the appropriate TypeScript checks:
+
+```bash
+npx tsc --noEmit
+```
+
+Run frontend production compilation:
+
+```bash
+npm run build
+```
+
+Run backend builds and validate the SAM template:
+
+```bash
+sam validate --lint
+sam build
+```
+
+If the repository uses separate frontend and backend packages, execute the commands in the correct directories.
+
+### Additional security tests
+
+Verify:
+
+- Invalid JWT returns 401.
+- Missing JWT returns 401 for protected endpoints.
+- Expired JWT is rejected.
+- User A cannot access User B's saved locations.
+- User A cannot access User B's alerts.
+- User A cannot export User B's data.
+- Invalid query parameters return 400.
+- Malformed requests cannot crash the Lambda.
+- CSV formula injection is neutralized.
+- No private tokens appear in frontend bundles.
+- No sensitive information appears in logs.
+
+### Data integrity tests
+
+Verify:
+
+- Live observations have source timestamps.
+- Stale readings are identified correctly.
+- Provider failures do not overwrite valid latest observations.
+- No fabricated readings appear.
+- Estimated AQI is labelled correctly.
+- AirTrust measures data reliability, not health safety.
+- No forecast is inferred from current AQI.
+
+Do not weaken or remove tests to obtain a green test report.
+
+---
+
+# PHASE 5 — REAL AWS DEPLOYMENT
+
+Only proceed when the deployment configuration passes validation.
+
+First inspect the deployment script.
+
+Ensure it:
+- Runs tests.
+- Builds frontend and backend.
+- Validates SAM.
+- Builds Lambda artifacts.
+- Uses the intended AWS region.
+- Deploys the correct stack.
+- Does not print secrets.
+- Does not destroy existing infrastructure.
+
+Use the existing script if correct.
+
+Example:
+
+```bash
+export AWS_DEFAULT_REGION=ap-south-1
+
+export ALLOWED_ORIGIN="https://YOUR-ACTUAL-AMPLIFY-DOMAIN"
+
+./scripts/deploy.sh
+```
+
+Do not invent an Amplify domain.
+
+If the script does not support the current configuration, repair it.
+
+### SSM configuration
+
+Store real provider keys securely.
+
+Example:
+
+```bash
+aws ssm put-parameter \
+  --name /frostguard/waqi-api-token \
+  --type SecureString \
+  --value "$WAQI_API_TOKEN"
+```
+
+Use a separate command for data.gov.in only if configured.
+
+Never echo secret variables.
+
+### Deployment verification
+
+After deployment, capture actual CloudFormation outputs:
+
+```bash
+aws cloudformation describe-stacks \
+  --stack-name frostguard-prod \
+  --region ap-south-1
+```
+
+Verify:
+- Stack status.
+- API Gateway URL.
+- Cognito User Pool ID.
+- Cognito Client ID.
+- DynamoDB table.
+- SNS topic.
+- S3 bucket.
+- Four Lambda functions.
+- Two EventBridge schedules.
+
+Do not report CREATE_COMPLETE or UPDATE_COMPLETE unless the actual AWS response confirms it.
+
+---
+
+# PHASE 6 — PRODUCTION DATA PIPELINE
+
+Test the complete real-data flow.
+
+```text
+WAQI / AQICN / Open-Meteo fallback
+                |
+                v
+          AQI Ingestion
+                |
+                v
+       Data Normalization
+                |
+                v
+          DynamoDB
+                |
+                v
+       Latest Observations
+                |
+                v
+       AirTrust Calculation
+                |
+                v
+        FrostEngine
+                |
+                v
+       API Gateway
+                |
+                v
+        Amplify Frontend
+```
+
+Verify the actual upstream response.
+
+Requirements:
+- Correct provider selection.
+- Timeout handling.
+- Retry and backoff.
+- Provider rate-limit handling.
+- Correct timestamps.
+- Station grouping.
+- Missing pollutant handling.
+- Stale-data identification.
+- Last-known-good observation retention.
+
+Invoke ingestion once manually after deployment.
+
+Example:
+
+```bash
+aws lambda invoke \
+  --function-name frostguard-prod-aqi-ingest \
+  --payload '{}' \
+  response.json
+```
+
+Adjust the function name to the actual deployed name.
+
+Inspect the result and CloudWatch logs.
+
+Verify that DynamoDB contains newly ingested observations.
+
+Do not rely on a successful Lambda invocation alone. Verify that valid records were actually written.
+
+---
+
+# PHASE 7 — ALERT AND REPORT VERIFICATION
+
+## FrostAlert
+
+Test:
+
+1. Create an alert.
+2. Verify the rule is stored in DynamoDB.
+3. Evaluate the rule.
+4. Verify cooldown handling.
+5. Verify stale-data triggers.
+6. Verify threshold triggers.
+7. Verify duplicate prevention.
+8. Verify SNS publishing.
+9. Verify confirmed versus unconfirmed subscriptions.
+10. Verify event history.
+
+Never show SENT for an unconfirmed subscription.
+
+## Report export
+
+Test:
+
+1. Authenticate.
+2. Request a CSV report.
+3. Verify user ownership.
+4. Verify CSV contents.
+5. Verify formula injection protection.
+6. Verify S3 upload.
+7. Verify pre-signed URL.
+8. Download the report.
+9. Verify the URL expires.
+10. Verify report retention.
+
+If either workflow fails, repair it and repeat the test.
+
+---
+
+# PHASE 8 — AMPLIFY PRODUCTION DEPLOYMENT
+
+Deploy the existing React/Vite frontend using AWS Amplify Hosting.
+
+Check:
+- GitHub repository connection.
+- Correct build root.
+- Correct build commands.
+- Correct artifact directory.
+- SPA rewrite.
+- Security headers.
+- API origin.
+- Cognito configuration.
+
+Configure these Amplify environment variables:
+
+```text
+VITE_API_URL
+VITE_USER_POOL_ID
+VITE_USER_POOL_CLIENT_ID
+VITE_AWS_REGION
+```
+
+Do not put provider API tokens in Vite variables.
+
+Verify the actual deployed Amplify URL.
+
+Open the production site in a private browser session and a mobile browser.
+
+Test all major pages.
+
+---
+
+# PHASE 9 — FULL PRODUCTION END-TO-END TEST
+
+Run this exact workflow:
+
+1. Open the public application.
+2. Register a new test user.
+3. Verify email.
+4. Log in.
+5. Confirm authenticated user identity.
+6. Open the dashboard.
+7. Select a curated ground.
+8. Load live AQI.
+9. Verify station name and distance.
+10. Verify the observation timestamp.
+11. Expand the AirTrust breakdown.
+12. Compare multiple grounds.
+13. Generate a cricket-practice recommendation.
+14. Confirm weak or stale data is not over-trusted.
+15. Save a ground.
+16. Refresh the page.
+17. Confirm saved ground persistence.
+18. Create an alert.
+19. Evaluate the alert.
+20. Verify notification status.
+21. Export a CSV report.
+22. Download the report.
+23. Log out.
+24. Confirm protected pages reject unauthenticated requests.
+
+Also test:
+- Mobile layout at 360px width.
+- Network failure.
+- Upstream API outage.
+- Empty data state.
+- Stale data state.
+- Authentication expiration.
+- API throttling.
+
+Record actual outcomes.
+
+---
+
+# PHASE 10 — FINAL UI/UX QUALITY
+
+Do not redesign the application unnecessarily.
+
+Preserve the existing FrostGuard visual identity.
+
+Brand palette:
+
+```text
+Midnight Navy  #101B35
+Winter Blue    #63B8FF
+Ice Cyan       #69E4E7
+Snow           #F8FAFC
+```
+
+Ensure:
+- Professional dashboard.
+- Consistent typography.
+- Responsive mobile navigation.
+- Clear AQI category colours.
+- Readable AirTrust visualization.
+- Skeleton loaders.
+- Empty states.
+- Error recovery.
+- Clear live/stale/demo indicators.
+- Accessible controls.
+- Keyboard navigation.
+- Reduced-motion support.
+- No broken images or links.
+- No placeholder buttons.
+- No fake functionality.
+
+The application should feel like a credible environmental intelligence product, not a generic AI-generated dashboard.
+
+---
+
+# PHASE 11 — AWS COST AND SECURITY
+
+Set up an AWS Budget alert of $5 with an appropriate notification email.
+
+Verify:
+- DynamoDB on-demand configuration.
+- Lambda invocation and duration costs.
+- API Gateway request costs.
+- S3 storage and requests.
+- SNS usage.
+- CloudWatch log retention.
+- EventBridge schedules.
+- Amplify hosting costs.
+
+Do not promise that the application is free.
+
+Provide:
+- Estimated operating cost based on actual configuration.
+- Potential cost risks.
+- AWS cleanup instructions.
+- Resource inventory.
+
+Never automatically delete production resources.
+
+---
+
+# PHASE 12 — GITHUB PUBLICATION
+
+Prepare the final public repository.
+
+Suggested structure:
+
+```text
+frostguard-ai/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── .env.example
+├── template.yaml
+├── amplify.yml
+├── customHttp.yml
+├── web/
+├── backend/
+├── data/
+├── docs/
+│   ├── architecture.md
+│   ├── data-model.md
+│   ├── api.md
+│   ├── security.md
+│   ├── demo-script.md
+│   └── submission-checklist.md
+└── scripts/
+    ├── deploy.sh
+    └── cleanup.sh
+```
+
+Before pushing:
+
+```bash
+git status
+git diff --check
+```
+
+Check for:
+- API keys.
+- AWS credentials.
+- `.env` files.
+- User data.
+- Runtime databases.
+- Private reports.
+- Personal information.
+
+Use GitHub secret scanning if available.
+
+Make meaningful commits.
+
+Do not force-push or overwrite existing repository history.
+
+Only publish after confirming that the repository contains the intended final implementation.
+
+---
+
+# PHASE 13 — COMPETITION-QUALITY README
+
+Write a professional README with:
+
+1. Project name and tagline.
+2. Problem statement.
+3. Target users.
+4. Why winter smog creates a decision problem.
+5. FROSTGUARD AI solution.
+6. AirTrust Score explanation.
+7. FrostEngine recommendation logic.
+8. Live data sources and attribution.
+9. System architecture diagram.
+10. AWS service explanations.
+11. Application screenshots.
+12. Feature list.
+13. Technical implementation.
+14. Deployment instructions.
+15. Environment configuration.
+16. API documentation.
+17. Security implementation.
+18. Test results.
+19. Limitations.
+20. Cost considerations.
+21. AI-tool disclosure.
+22. Future improvements.
+23. License.
+
+Clearly explain the key innovation:
+
+**AirTrust Score measures the reliability of the underlying air-quality data, not whether the air is safe.**
+
+This is the main differentiator of the project.
+
+---
+
+# PHASE 14 — THREE-MINUTE WINNING DEMO PREPARATION
+
+Create a compelling demo plan under three minutes.
+
+The demo must use the real deployed application.
+
+### 0:00–0:20 — The problem
+
+Show why a single AQI number is insufficient.
+
+Explain that the reading might be distant, old, or incomplete.
+
+### 0:20–1:05 — Live application
+
+Show:
+- Real-time dashboard.
+- Ground selection.
+- Station information.
+- AQI.
+- Pollutants.
+- Observation timestamp.
+
+### 1:05–1:35 — Core innovation
+
+Expand AirTrust.
+
+Explain:
+- Freshness.
+- Distance.
+- Completeness.
+- Consistency.
+
+Demonstrate how a weak reading is treated differently from a trustworthy reading.
+
+### 1:35–2:00 — FrostEngine
+
+Choose cricket practice.
+
+Show the comparison and recommendation.
+
+Explain that it compares current observations and does not claim to forecast future air quality.
+
+### 2:00–2:25 — Intelligent workflows
+
+Demonstrate alerts and CSV reporting if both are working in production.
+
+### 2:25–2:50 — AWS architecture
+
+Show actual AWS resources:
+- Amplify.
+- API Gateway.
+- Lambda.
+- DynamoDB.
+- EventBridge.
+- Cognito.
+- SNS.
+- S3.
+
+### 2:50–3:00 — Closing
+
+Show the live URL and GitHub repository.
+
+Explain the real-world impact in one strong sentence.
+
+Do not use fabricated metrics, simulated production results, or staged AWS screenshots presented as real.
+
+Prepare a recording checklist and script.
+
+---
+
+# PHASE 15 — WINTERHACKS SUBMISSION
+
+Verify the event's actual submission requirements.
+
+Prepare:
+- Public GitHub URL.
+- Live application URL.
+- Demo video URL.
+- Project description.
+- Technical architecture.
+- AWS services used.
+- Team information.
+- AI-tool disclosure.
+- Student verification status.
+
+Check the WeMakeDevs WinterHacks submission page.
+
+The submission deadline is December 20, 2026, at 11:59 PM IST.
+
+Aim to have the submission ready by 10:30 PM IST.
+
+Do not submit until the required fields and links are verified.
+
+Do not claim student verification succeeded unless AWS Builder Center confirms it.
+
+Do not claim that a project was submitted unless the submission platform confirms it.
+
+---
+
+# PHASE 16 — JUDGING OPTIMIZATION
+
+Optimize the final product for the five judging dimensions:
+
+| Judging area | What to demonstrate |
+|---|---|
+| Idea and impact | A genuine winter air-quality decision problem |
+| Built on AWS | Actual AWS services working in production |
+| Design and usability | Intuitive, professional, responsive UI |
+| Execution | Complete workflows, reliability, and honest data |
+| Demo video | Strong storytelling and clear technical proof |
+
+Prioritize the following:
+
+1. Real data reliability.
+2. Working AirTrust calculation.
+3. Meaningful FrostEngine recommendations.
+4. Complete AWS integration.
+5. Secure authentication and persistence.
+6. Excellent UX.
+7. Strong technical explanation.
+8. Convincing three-minute demo.
+
+Do not add unrelated features or sacrifice reliability for visual complexity.
+
+---
+
+# PHASE 17 — FINAL EXECUTION REPORT
+
+At the end, generate:
+
+`docs/FINAL_DEPLOYMENT_REPORT.md`
+
+Include:
+
+### A. Application
+- Frontend deployment URL.
+- API URL.
+- Working pages.
+- Remaining issues.
+
+### B. AWS infrastructure
+- Stack name.
+- Region.
+- Stack status.
+- Four Lambda function names.
+- DynamoDB table.
+- EventBridge schedules.
+- Cognito identifiers.
+- SNS topic.
+- S3 bucket.
+- CloudWatch alarms.
+
+Do not include secrets.
+
+### C. Verification
+- Test count.
+- Test results.
+- TypeScript result.
+- SAM validation.
+- SAM build.
+- Lambda handler verification.
+- API endpoint test results.
+- Authentication test results.
+- End-to-end test results.
+
+### D. Security
+- JWT verification.
+- User ownership enforcement.
+- CORS.
+- IAM permissions.
+- S3 protection.
+- Secret management.
+
+### E. Submission
+- GitHub URL.
+- Live URL.
+- Demo URL.
+- Student verification.
+- Submission confirmation.
+
+### F. Remaining manual tasks
+Clearly identify everything that requires the owner's action.
+
+Use these status labels:
+
+- VERIFIED — Directly tested with evidence.
+- IMPLEMENTED — Present in code, but not yet tested in production.
+- BLOCKED — Cannot proceed due to a missing dependency or permission.
+- PENDING — Not yet completed.
+- FAILED — Attempted and failed.
+
+Never mark an item VERIFIED based solely on generated code or a previous AI report.
+
+---
+
+# EXECUTION ORDER
+
+Follow this order strictly:
+
+1. Audit actual project files.
+2. Correct infrastructure and code mismatches.
+3. Run complete tests.
+4. Validate SAM.
+5. Verify deployment credentials.
+6. Deploy AWS infrastructure.
+7. Configure SSM secrets.
+8. Verify ingestion.
+9. Verify DynamoDB persistence.
+10. Deploy Amplify.
+11. Configure Cognito and frontend environment.
+12. Test all production API routes.
+13. Test authentication and authorization.
+14. Test alerts and reports.
+15. Perform mobile and desktop smoke tests.
+16. Configure budget monitoring.
+17. Publish GitHub repository.
+18. Complete README and architecture documentation.
+19. Record demo video.
+20. Prepare and submit WinterHacks entry.
+21. Generate final deployment report.
+
+If time becomes limited, prioritize a working deployed core application, production security, and the required demo video. Defer nonessential polish.
+
+---
+
+# IMPORTANT WORKING INSTRUCTIONS
+
+- Start immediately with the actual repository audit.
+- Do not ask unnecessary questions.
+- Ask only for essential missing information, such as AWS authorization, API credentials, Amplify origin, or GitHub repository details.
+- Reuse the existing code and infrastructure.
+- Make changes directly in the project workspace.
+- Run the relevant command after every meaningful change.
+- Inspect command output instead of assuming success.
+- Fix errors before continuing.
+- Maintain a clear list of completed and pending tasks.
+- Never stop after generating code when actual execution is possible.
+- Never deploy destructive changes without approval.
+- Do not expose secrets in your final report.
+
+After each major phase, report:
+
+**DONE:** What was completed and verified.
+
+**NEXT:** The next concrete action.
+
+**BLOCKERS:** Missing permissions, credentials, or unresolved issues.
+
+## START NOW
+
+Begin with the repository audit and AWS preflight.
+
+Then proceed through the phases in order, making the minimum necessary code changes, validating every integration, and completing the real deployment wherever the available credentials and permissions allow.
+
+**Final objective: Deliver FROSTGUARD AI as a genuinely working, secure, publicly accessible AWS-powered environmental intelligence application, supported by verifiable technical evidence and an excellent WinterHacks submission.**
+
+### One important instruction before running it
+
+Your earlier uploaded `template.yaml.txt` is an older version: it shows Node.js 20, a localhost CORS default, and fewer declared API routes. The newer Google AI Studio report claims these issues were fixed.
+
+Tell AI Studio to inspect the current workspace files, not blindly reuse that older template.
+
+Also: Since the deadline is today, prioritize deployment and the demo over additional features. No prompt can guarantee first place, but this process gives you a much stronger, evidence-based submission.

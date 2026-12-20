@@ -1,0 +1,15 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "frostguard-prod"
+s3_prefix = "frostguard-prod"
+region = "ap-south-1"
+capabilities = "CAP_IAM"
+confirm_changeset = true
+resolve_s3 = true
+parameter_overrides = "Environment=prod AllowedOrigin=https://main.your-amplify-domain.amplifyapp.com IncludeLocalhostCors=false"
+image_repositories = []
+
+[default.build.parameters]
+cached = true
+parallel = true

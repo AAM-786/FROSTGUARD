@@ -1,0 +1,606 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FROSTGUARD AI - Serverless Environmental Intelligence Platform (WinterHacks 2026)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues:
+      - dev
+      - prod
+    Description: Deployment environment label
+  IngestRate:
+    Type: String
+    Default: rate(30 minutes)
+    Description: EventBridge schedule rate for live air-quality ingestion
+  AlertRate:
+    Type: String
+    Default: rate(30 minutes)
+    Description: EventBridge schedule rate for FrostAlert rule evaluation
+  AllowedOrigin:
+    Type: String
+    AllowedPattern: ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$
+    ConstraintDescription: Must be a deployed HTTPS origin such as https://main.d123456.amplifyapp.com
+    Description: Deployed AWS Amplify HTTPS origin permitted by HTTP API CORS
+  IncludeLocalhostCors:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Set to "true" only for temporary local dev testing against AWS API Gateway
+  DataGovApiKeyParamName:
+    Type: String
+    Default: /frostguard/datagov-api-key
+    Description: Optional SSM SecureString parameter for data.gov.in CPCB API key
+  WaqiApiTokenParamName:
+    Type: String
+    Default: /frostguard/waqi-api-token
+    Description: Optional SSM SecureString parameter for WAQI / AQICN API token
+  OpenAqApiKeyParamName:
+    Type: String
+    Default: /frostguard/openaq-api-key
+    Description: Optional SSM SecureString parameter for OpenAQ v3 API key
+
+Conditions:
+  AllowLocalhostOrigin: !Equals [!Ref IncludeLocalhostCors, "true"]
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 30
+    MemorySize: 256
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref FrostguardTable
+        ENVIRONMENT: !Ref Environment
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1"
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Persistence — DynamoDB Single-Table Design
+  # ---------------------------------------------------------------------------
+  FrostguardTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub frostguard-${Environment}-table
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # ---------------------------------------------------------------------------
+  # Authentication — Amazon Cognito User Pool
+  # ---------------------------------------------------------------------------
+  FrostguardUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub frostguard-${Environment}-users
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+
+  FrostguardUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub frostguard-${Environment}-web-client
+      UserPoolId: !Ref FrostguardUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  # ---------------------------------------------------------------------------
+  # API Layer — HTTP API Gateway + JWT Authorizer + Strict CORS
+  # ---------------------------------------------------------------------------
+  FrostguardHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !If
+          - AllowLocalhostOrigin
+          - - !Ref AllowedOrigin
+            - http://localhost:3000
+          - - !Ref AllowedOrigin
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - OPTIONS
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${FrostguardUserPool}
+              audience:
+                - !Ref FrostguardUserPoolClient
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+
+  # ---------------------------------------------------------------------------
+  # Notifications & Report Exports — SNS + Private S3
+  # ---------------------------------------------------------------------------
+  FrostguardAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub frostguard-${Environment}-alerts
+
+  FrostguardReportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireReportsAfterOneDay
+            Status: Enabled
+            ExpirationInDays: 1
+
+  FrostguardReportsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrostguardReportsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnforceTlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt FrostguardReportsBucket.Arn
+              - !Sub ${FrostguardReportsBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # ---------------------------------------------------------------------------
+  # Lambda 1: Scheduled Live Air-Quality Ingestion
+  # ---------------------------------------------------------------------------
+  AqiIngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub frostguard-${Environment}-aqi-ingest
+      Handler: aqi-ingest.handler
+      CodeUri: .
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FrostguardTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ssm:GetParameter
+            Resource:
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DataGovApiKeyParamName}
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${WaqiApiTokenParamName}
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenAqApiKeyParamName}
+      Environment:
+        Variables:
+          DATA_GOV_API_KEY_PARAM: !Ref DataGovApiKeyParamName
+          WAQI_API_TOKEN_PARAM: !Ref WaqiApiTokenParamName
+          OPENAQ_API_KEY_PARAM: !Ref OpenAqApiKeyParamName
+      Events:
+        IngestSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref IngestRate
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: cjs
+        Minify: true
+        Sourcemap: true
+        Target: es2022
+        EntryPoints:
+          - backend/src/handlers/aqi-ingest.ts
+
+  # ---------------------------------------------------------------------------
+  # Lambda 2: Primary HTTP API Router (DynamoDB-backed)
+  # ---------------------------------------------------------------------------
+  FrostguardApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub frostguard-${Environment}-api
+      Handler: frostguard-api.handler
+      CodeUri: .
+      Timeout: 30
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FrostguardTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ssm:GetParameter
+            Resource:
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DataGovApiKeyParamName}
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${WaqiApiTokenParamName}
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenAqApiKeyParamName}
+      Environment:
+        Variables:
+          ALERTS_TOPIC_ARN: !Ref FrostguardAlertsTopic
+          DATA_GOV_API_KEY_PARAM: !Ref DataGovApiKeyParamName
+          WAQI_API_TOKEN_PARAM: !Ref WaqiApiTokenParamName
+          OPENAQ_API_KEY_PARAM: !Ref OpenAqApiKeyParamName
+      Events:
+        PublicHealth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/health
+            Method: GET
+        PublicLocations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/locations
+            Method: GET
+        PublicStations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/stations
+            Method: GET
+        PublicStationById:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/stations/{id}
+            Method: GET
+        PublicNearby:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/nearby
+            Method: GET
+        PublicAirTrust:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/airtrust
+            Method: GET
+        PublicAssess:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/assess
+            Method: GET
+        PublicCompare:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/compare
+            Method: GET
+        PublicRecommend:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/recommend
+            Method: GET
+        PublicHistory:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/history
+            Method: GET
+        PrivateRefresh:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/refresh
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateAuthMe:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/auth/me
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeLocationsGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/locations
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeLocationsPut:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/locations
+            Method: PUT
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeLocationsDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/locations
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeAlertsGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/alerts
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeAlertsPost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/alerts
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeAlertsEvaluate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/alerts/evaluate
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeAlertsPatch:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/alerts
+            Method: PATCH
+            Auth:
+              Authorizer: CognitoJwt
+        PrivateMeAlertsDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/alerts
+            Method: DELETE
+            Auth:
+              Authorizer: CognitoJwt
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: cjs
+        Minify: true
+        Sourcemap: true
+        Target: es2022
+        EntryPoints:
+          - backend/src/handlers/frostguard-api.ts
+
+  # ---------------------------------------------------------------------------
+  # Lambda 3: Scheduled FrostAlert Evaluator (DynamoDB -> SNS)
+  # ---------------------------------------------------------------------------
+  AlertEvaluatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub frostguard-${Environment}-alert-evaluator
+      Handler: alert-evaluator.handler
+      CodeUri: .
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FrostguardTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt FrostguardAlertsTopic.TopicName
+      Environment:
+        Variables:
+          ALERTS_TOPIC_ARN: !Ref FrostguardAlertsTopic
+      Events:
+        AlertSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref AlertRate
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: cjs
+        Minify: true
+        Sourcemap: true
+        Target: es2022
+        EntryPoints:
+          - backend/src/handlers/alert-evaluator.ts
+
+  # ---------------------------------------------------------------------------
+  # Lambda 4: Private S3 CSV Report Export (pre-signed download URL)
+  # ---------------------------------------------------------------------------
+  ReportExportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub frostguard-${Environment}-report-export
+      Handler: report-export.handler
+      CodeUri: .
+      Timeout: 30
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FrostguardTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+            Resource: !Sub ${FrostguardReportsBucket.Arn}/reports/*
+      Environment:
+        Variables:
+          REPORTS_BUCKET: !Ref FrostguardReportsBucket
+      Events:
+        PrivateMeReportPost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FrostguardHttpApi
+            Path: /api/v1/me/report
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: cjs
+        Minify: true
+        Sourcemap: true
+        Target: es2022
+        EntryPoints:
+          - backend/src/handlers/report-export.ts
+
+  # ---------------------------------------------------------------------------
+  # CloudWatch Monitoring & Alarms (All 4 Lambdas + HTTP API 5xx)
+  # ---------------------------------------------------------------------------
+  IngestErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub frostguard-${Environment}-ingest-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AqiIngestFunction
+      Statistic: Sum
+      Period: 1800
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  ApiErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub frostguard-${Environment}-api-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref FrostguardApiFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  AlertEvaluatorErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub frostguard-${Environment}-alert-evaluator-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AlertEvaluatorFunction
+      Statistic: Sum
+      Period: 1800
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  ReportExportErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub frostguard-${Environment}-report-export-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ReportExportFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  Api5xxErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub frostguard-${Environment}-httpapi-5xx
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref FrostguardHttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API endpoint URL (set as VITE_API_URL in AWS Amplify)
+    Value: !Sub https://${FrostguardHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  UserPoolId:
+    Description: Cognito User Pool ID (set as VITE_USER_POOL_ID in AWS Amplify)
+    Value: !Ref FrostguardUserPool
+  UserPoolClientId:
+    Description: Cognito User Pool Client ID (set as VITE_USER_POOL_CLIENT_ID in AWS Amplify)
+    Value: !Ref FrostguardUserPoolClient
+  AwsRegion:
+    Description: AWS region (set as VITE_AWS_REGION in AWS Amplify)
+    Value: !Ref AWS::Region
+  TableName:
+    Description: DynamoDB table name
+    Value: !Ref FrostguardTable
+  AlertsTopicArn:
+    Description: SNS alerts topic ARN
+    Value: !Ref FrostguardAlertsTopic
+  ReportsBucketName:
+    Description: Private encrypted S3 CSV report bucket
+    Value: !Ref FrostguardReportsBucket

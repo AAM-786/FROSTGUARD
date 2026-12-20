@@ -1,0 +1,134 @@
+[
+  {
+    "id": "amaravati-guntur-ground",
+    "name": "BR Stadium Ground, Guntur",
+    "city": "Guntur",
+    "state": "Andhra Pradesh",
+    "lat": 16.3067,
+    "lng": 80.4365,
+    "type": "cricket_ground",
+    "description": "Near official CPCB/APPCB real-time ground station in Guntur.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "amaravati-secretariat-lawn",
+    "name": "Secretariat Grounds, Amaravati",
+    "city": "Amaravati",
+    "state": "Andhra Pradesh",
+    "lat": 16.5151,
+    "lng": 80.5186,
+    "type": "campus_ground",
+    "description": "Adjacent to the Secretariat CPCB/APPCB monitoring station.",
+    "defaultActivity": "running"
+  },
+  {
+    "id": "anantapur-police-ground",
+    "name": "Police Parade Ground, Anantapur",
+    "city": "Anantapur",
+    "state": "Andhra Pradesh",
+    "lat": 14.6819,
+    "lng": 77.6006,
+    "type": "cricket_ground",
+    "description": "Near Gulzarpet APPCB monitoring station.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "kakinada-jntu-ground",
+    "name": "JNTU Campus Ground, Kakinada",
+    "city": "Kakinada",
+    "state": "Andhra Pradesh",
+    "lat": 16.9791,
+    "lng": 82.2407,
+    "type": "campus_ground",
+    "description": "Near Anand Kala Kshetram APPCB monitoring station.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "kurnool-outdoor-stadium",
+    "name": "Outdoor Stadium, Kurnool",
+    "city": "Kurnool",
+    "state": "Andhra Pradesh",
+    "lat": 15.8281,
+    "lng": 78.0373,
+    "type": "cricket_ground",
+    "description": "Near Budhwarapet APPCB monitoring station.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "delhi-feroz-shah-kotla",
+    "name": "Ambedkar University Ground, Delhi",
+    "city": "Delhi",
+    "state": "Delhi",
+    "lat": 28.6379,
+    "lng": 77.2432,
+    "type": "campus_ground",
+    "description": "Central Delhi campus practice ground.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "delhi-iit-cricket",
+    "name": "IIT Delhi Cricket Ground",
+    "city": "Delhi",
+    "state": "Delhi",
+    "lat": 28.5450,
+    "lng": 77.1926,
+    "type": "cricket_ground",
+    "description": "South Delhi collegiate cricket oval.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "mumbai-shivaji-park",
+    "name": "Shivaji Park, Dadar",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "lat": 19.0279,
+    "lng": 72.8384,
+    "type": "cricket_ground",
+    "description": "Historic coastal cricket ground in central Mumbai.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "pune-deccan-gymkhana",
+    "name": "Deccan Gymkhana Ground, Pune",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "lat": 18.5167,
+    "lng": 73.8415,
+    "type": "cricket_ground",
+    "description": "Central Pune sports complex and morning practice venue.",
+    "defaultActivity": "cricket"
+  },
+  {
+    "id": "patna-gandhi-maidan",
+    "name": "Gandhi Maidan, Patna",
+    "city": "Patna",
+    "state": "Bihar",
+    "lat": 25.6194,
+    "lng": 85.1444,
+    "type": "park",
+    "description": "Major open winter practice ground in central Patna.",
+    "defaultActivity": "running"
+  },
+  {
+    "id": "bengaluru-chinnaswamy-precinct",
+    "name": "Cubbon Park Track, Bengaluru",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "lat": 12.9763,
+    "lng": 77.5929,
+    "type": "park",
+    "description": "Central Bengaluru morning running and cricket practice belt.",
+    "defaultActivity": "running"
+  },
+  {
+    "id": "kolkata-maidan",
+    "name": "Kolkata Maidan Grounds",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "lat": 22.5519,
+    "lng": 88.3435,
+    "type": "cricket_ground",
+    "description": "Iconic open cricket grounds in central Kolkata.",
+    "defaultActivity": "cricket"
+  }
+]

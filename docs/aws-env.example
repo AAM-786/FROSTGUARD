@@ -1,0 +1,5 @@
+# Copy these into AWS Amplify Console environment variables ONLY after deploying template.yaml with SAM.
+VITE_API_URL=
+VITE_USER_POOL_ID=
+VITE_USER_POOL_CLIENT_ID=
+VITE_AWS_REGION=ap-south-1
